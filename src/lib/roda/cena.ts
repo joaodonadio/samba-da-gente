@@ -378,31 +378,10 @@ export function desenharCena(c: CanvasRenderingContext2D, e: Cena, q: Quadro): v
   }
   cam();
 
-  // Balão com o nome do caminhante.
-  if (pinfo && fase !== "intro") {
+  // Sem balão de texto sobre o jogador (nada de "VOCÊ" / "VOCÊ NO MIC!"); só as notas musicais saindo do mic.
+  if (pinfo && won && Math.random() < dt * 5) {
     const info: Pinfo = pinfo;
-    const lx = info.headX, ly = info.headY - 20 * info.s - 10;
-    c.font = `800 ${Math.max(11, 12 * u)}px ${e.fontes.sans}`;
-    const rotulo = won ? "VOCÊ NO MIC!" : q.dica ? "PRO OUTRO LADO!" : "VOCÊ";
-    const w = c.measureText(rotulo).width + 18, h = Math.max(22, 24 * u);
-    c.fillStyle = "#E39A3B";
-    c.beginPath();
-    if (typeof c.roundRect === "function") c.roundRect(lx - w / 2, ly - h, w, h, h / 2);
-    else c.rect(lx - w / 2, ly - h, w, h);
-    c.fill();
-    c.beginPath();
-    c.moveTo(lx - 5, ly);
-    c.lineTo(lx + 5, ly);
-    c.lineTo(lx, ly + 6);
-    c.fill();
-    c.fillStyle = "#1A0E06";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(rotulo, lx, ly - h / 2 + 1);
-    c.textBaseline = "alphabetic";
-    if (won && Math.random() < dt * 5) {
-      e.notas.push({ x: info.hR[0], y: info.hR[1] - 10, vx: (Math.random() - 0.5) * 40, vida: 0, ch: Math.random() < 0.5 ? "♪" : "♫" });
-    }
+    e.notas.push({ x: info.hR[0], y: info.hR[1] - 10, vx: (Math.random() - 0.5) * 40, vida: 0, ch: Math.random() < 0.5 ? "♪" : "♫" });
   }
 
   // Notas musicais (após a vitória).
