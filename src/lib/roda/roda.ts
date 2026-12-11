@@ -1,5 +1,5 @@
 // Motor da roda: canvas, laço de animação, entrada por gestos/teclado e progresso da intro.
-import { desenharCena, type EstadoCena, type Particula } from "./cena";
+import { criarCache, desenharCena, type EstadoCena, type Particula } from "./cena";
 import { criarBanda, criarPublico } from "./figuras";
 import { criarGeo } from "./geo";
 
@@ -65,6 +65,11 @@ export class Roda {
   private estado: EstadoCena | null = null;
   private fontes = FONTES_PADRAO;
   private ro: ResizeObserver | null = null;
+  private timerAjuste = 0;
+  private ultimoTam = "";
+  private io: IntersectionObserver | null = null;
+  private visivel = true; // canvas dentro da tela (IntersectionObserver)
+  private ultimoQuadro = -Infinity;
   private rafId = 0;
   private intervalo = 0;
   private ultimoRaf = 0;
@@ -118,9 +123,19 @@ export class Roda {
     this.ultimo = this.t0;
     this.ultimoRaf = this.t0;
 
-    this.ro = new ResizeObserver(() => this.ajustar());
+    // Redimensionar: agrupa rajadas de eventos (100 ms) e ignora quando o tamanho nao muda.
+    this.ro = new ResizeObserver(() => {
+      window.clearTimeout(this.timerAjuste);
+      this.timerAjuste = window.setTimeout(() => this.ajustar(), 100);
+    });
     this.ro.observe(canvas);
     this.ajustar();
+    if (typeof IntersectionObserver !== "undefined") {
+      this.io = new IntersectionObserver((entradas) => {
+        this.visivel = entradas.some((en) => en.isIntersecting);
+      });
+      this.io.observe(canvas);
+    }
 
     if (this.modo === "intro") {
       this.ativo = true;
@@ -173,6 +188,9 @@ export class Roda {
     window.clearInterval(this.intervalo);
     this.ro?.disconnect();
     this.ro = null;
+    this.io?.disconnect();
+    this.io = null;
+    window.clearTimeout(this.timerAjuste);
     window.removeEventListener("keydown", this.aoTecla);
     window.removeEventListener("pointermove", this.aoPonteiro);
     window.removeEventListener("wheel", this.aoRoda);
@@ -192,6 +210,9 @@ export class Roda {
     const r = cv.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const chave = `${r.width}x${r.height}x${dpr}`;
+    if (chave === this.ultimoTam && this.estado) return;
+    this.ultimoTam = chave;
     cv.width = Math.round(r.width * dpr);
     cv.height = Math.round(r.height * dpr);
     const geo = criarGeo(r.width, r.height);
@@ -216,6 +237,7 @@ export class Roda {
       confete: anterior?.confete ?? [],
       notas: anterior?.notas ?? [],
       fontes: this.fontes,
+      cache: criarCache(geo, dpr, this.fontes),
     };
   }
 
@@ -227,9 +249,19 @@ export class Roda {
     this.quadro(this.ultimoRaf);
   };
 
+  // Quadros por segundo: 30 na intro (depois do primeiro passo), 20 parado e no ambiente.
+  private fpsAlvo(): number {
+    if (this.modo === "ambiente") return 20;
+    return this.comecou ? 30 : 20;
+  }
+
   private quadro(agora: number): void {
     const e = this.estado;
     if (!e || !this.ctx) return;
+    // Pausa com a aba oculta ou com o canvas fora da tela.
+    if (!this.visivel || document.hidden) return;
+    if (agora - this.ultimoQuadro < 1000 / this.fpsAlvo() - 4) return;
+    this.ultimoQuadro = agora;
     const dt = Math.min(0.05, (agora - this.ultimo) / 1000);
     this.ultimo = agora;
     e.t = (agora - this.t0) / 1000;

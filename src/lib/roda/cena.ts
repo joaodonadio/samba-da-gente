@@ -51,6 +51,7 @@ export interface EstadoCena {
   confete: Particula[];
   notas: Nota[];
   fontes: { serif: string; sans: string };
+  cache: CacheCena;
 }
 
 const CAMISA_CANTOR_ESQ: Pessoa = {
@@ -103,6 +104,99 @@ function caixaArredondada(c: Ctx, x: number, y: number, w: number, h: number, r:
   c.closePath();
 }
 
+// Sprites que so mudam no resize: fundo estatico, neon com brilho, halo das lampadas e vinheta.
+export interface CacheCena {
+  fundo: HTMLCanvasElement;
+  neon: HTMLCanvasElement;
+  neonY: number;
+  neonH: number;
+  halo: HTMLCanvasElement;
+  vinheta: HTMLCanvasElement;
+}
+
+function telaFora(w: number, h: number, dpr: number): { cv: HTMLCanvasElement; c: Ctx } {
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(w * dpr));
+  cv.height = Math.max(1, Math.round(h * dpr));
+  return { cv, c: cv.getContext("2d", { willReadFrequently: true }) as Ctx };
+}
+
+export function criarCache(G: Geo, dpr: number, fontes: { serif: string; sans: string }): CacheCena {
+  const { W, H, u, cx } = G;
+
+  // Fundo: cor base, parede com listras, chao com pista e poca de luz.
+  // Meia resolucao: sao gradientes suaves, e o raster em tela cheia era o maior custo do primeiro quadro.
+  const { cv: fundo, c: f } = telaFora(W, H, dpr * 0.5);
+  f.setTransform(dpr * 0.5, 0, 0, dpr * 0.5, 0, 0);
+  let gr = f.createLinearGradient(0, 0, 0, G.wallB);
+  gr.addColorStop(0, "#120A04");
+  gr.addColorStop(1, "#2B1608");
+  f.fillStyle = gr;
+  f.fillRect(0, 0, W, G.wallB);
+  f.fillStyle = "rgba(255,240,210,.018)";
+  for (let x = 0; x < W; x += 56 * u) f.fillRect(x, 0, 2 * u, G.wallB);
+  gr = f.createLinearGradient(0, G.wallB, 0, H);
+  gr.addColorStop(0, "#2B1608");
+  gr.addColorStop(1, "#120A04");
+  f.fillStyle = gr;
+  f.fillRect(0, G.wallB, W, H - G.wallB);
+  f.save();
+  f.beginPath();
+  f.rect(0, G.wallB, W, H - G.wallB);
+  f.clip();
+  f.strokeStyle = "rgba(227,154,59,.06)";
+  f.lineWidth = 1;
+  for (let i = -14; i <= 14; i++) {
+    f.beginPath();
+    f.moveTo(cx + i * W * 0.04, G.wallB);
+    f.lineTo(cx + i * W * 0.2, H);
+    f.stroke();
+  }
+  const poca = f.createRadialGradient(cx, G.micY, 0, cx, G.micY, W * 0.5);
+  poca.addColorStop(0, "rgba(227,154,59,.22)");
+  poca.addColorStop(1, "rgba(227,154,59,0)");
+  f.fillStyle = poca;
+  f.fillRect(0, G.wallB, W, H);
+  f.restore();
+
+  // Neon "Samba da Gente" com brilho (o shadowBlur e caro, entao so roda uma vez).
+  const fs = Math.min(W * 0.12, 76 * u);
+  const ty = H * 0.15 + fs * 0.6;
+  const neonY = Math.max(0, ty - fs - 40 * u);
+  const neonH = Math.min(H, ty + fs * 0.4 + 40 * u) - neonY;
+  const { cv: neon, c: n } = telaFora(W, neonH, dpr);
+  n.setTransform(dpr, 0, 0, dpr, 0, -neonY * dpr);
+  n.textAlign = "center";
+  n.textBaseline = "alphabetic";
+  n.font = `italic ${fs}px ${fontes.serif}`;
+  n.shadowColor = "rgba(227,154,59,0.9)";
+  n.shadowBlur = 28 * u;
+  n.fillStyle = "rgba(255,214,150,1)";
+  n.fillText("Samba da Gente", cx, ty);
+  n.shadowBlur = 8 * u;
+  n.fillText("Samba da Gente", cx, ty);
+
+  // Halo de cada lampada (desenhado com a opacidade do quadro).
+  const { cv: halo, c: h } = telaFora(40 * u, 40 * u, dpr);
+  h.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const rh = h.createRadialGradient(20 * u, 20 * u, 0, 20 * u, 20 * u, 20 * u);
+  rh.addColorStop(0, "rgba(227,154,59,1)");
+  rh.addColorStop(1, "rgba(227,154,59,0)");
+  h.fillStyle = rh;
+  h.fillRect(0, 0, 40 * u, 40 * u);
+
+  // Vinheta por cima de tudo.
+  const { cv: vinheta, c: v } = telaFora(W, H, dpr * 0.5);
+  v.setTransform(dpr * 0.5, 0, 0, dpr * 0.5, 0, 0);
+  const vg = v.createRadialGradient(cx, H * 0.5, Math.min(W, H) * 0.3, cx, H * 0.5, Math.max(W, H) * 0.8);
+  vg.addColorStop(0, "rgba(26,14,6,0)");
+  vg.addColorStop(1, "rgba(26,14,6,.75)");
+  v.fillStyle = vg;
+  v.fillRect(0, 0, W, H);
+
+  return { fundo, neon, neonY, neonH, halo, vinheta };
+}
+
 export function desenharCena(c: Ctx, e: EstadoCena): void {
   const G = e.geo;
   const { W, H, u, cx } = G;
@@ -117,37 +211,15 @@ export function desenharCena(c: Ctx, e: EstadoCena): void {
   const neonLigado = P > 0.06 ? 1 : Math.random() < 0.04 ? 0.6 : 0.08;
   const camera = () => c.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - fx * z), dpr * (H / 2 - fy * z));
 
-  // Fundo
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.fillStyle = "#1A0E06";
-  c.fillRect(0, 0, W, H);
+  // Fundo estatico (pre-renderizado) e neon em sprite com brilho: por quadro so a opacidade pisca
   camera();
   c.globalCompositeOperation = "source-over";
+  c.drawImage(e.cache.fundo, 0, 0, W, H);
 
-  // Parede
-  let gr = c.createLinearGradient(0, 0, 0, G.wallB);
-  gr.addColorStop(0, "#120A04");
-  gr.addColorStop(1, "#2B1608");
-  c.fillStyle = gr;
-  c.fillRect(0, 0, W, G.wallB);
-  c.fillStyle = "rgba(255,240,210,.018)";
-  for (let x = 0; x < W; x += 56 * u) c.fillRect(x, 0, 2 * u, G.wallB);
-
-  // Neon "Samba da Gente"
-  const fs = Math.min(W * 0.12, 76 * u);
-  c.textAlign = "center";
-  c.textBaseline = "alphabetic";
-  c.font = `italic ${fs}px ${fontes.serif}`;
-  const ty = H * 0.15 + fs * 0.6;
   const piscar = (0.85 + 0.15 * Math.sin(t * 17) * Math.sin(t * 3.1)) * neonLigado;
-  c.save();
-  c.shadowColor = `rgba(227,154,59,${0.9 * piscar})`;
-  c.shadowBlur = 28 * u;
-  c.fillStyle = `rgba(255,214,150,${piscar})`;
-  c.fillText("Samba da Gente", cx, ty);
-  c.shadowBlur = 8 * u;
-  c.fillText("Samba da Gente", cx, ty);
-  c.restore();
+  c.globalAlpha = piscar;
+  c.drawImage(e.cache.neon, 0, e.cache.neonY, W, e.cache.neonH);
+  c.globalAlpha = 1;
 
   // Varal de lâmpadas (acendem com o progresso)
   for (let k = 0; k < 2; k++) {
@@ -164,42 +236,15 @@ export function desenharCena(c: Ctx, e: EstadoCena): void {
     for (let x = (k * passo) / 2 + 10, i = 0; x < W; x += passo, i++) {
       const y = yAt(x) + 5 * u;
       const a = (0.55 + 0.45 * Math.sin(t * 3 + i * 1.7 + k)) * luz;
-      const rg = c.createRadialGradient(x, y, 0, x, y, 20 * u);
-      rg.addColorStop(0, `rgba(227,154,59,${0.45 * a})`);
-      rg.addColorStop(1, "rgba(227,154,59,0)");
-      c.fillStyle = rg;
-      c.fillRect(x - 20 * u, y - 20 * u, 40 * u, 40 * u);
+      c.globalAlpha = 0.45 * a;
+      c.drawImage(e.cache.halo, x - 20 * u, y - 20 * u, 40 * u, 40 * u);
+      c.globalAlpha = 1;
       c.fillStyle = `rgba(255,${200 + 40 * a},${120 + 60 * a},${0.25 + 0.75 * luz})`;
       c.beginPath();
       c.arc(x, y, Math.max(0.1, 3.4 * u), 0, Math.PI * 2);
       c.fill();
     }
   }
-
-  // Chão + pista
-  gr = c.createLinearGradient(0, G.wallB, 0, H);
-  gr.addColorStop(0, "#2B1608");
-  gr.addColorStop(1, "#120A04");
-  c.fillStyle = gr;
-  c.fillRect(0, G.wallB, W, H - G.wallB);
-  c.save();
-  c.beginPath();
-  c.rect(0, G.wallB, W, H - G.wallB);
-  c.clip();
-  c.strokeStyle = "rgba(227,154,59,.06)";
-  c.lineWidth = 1;
-  for (let i = -14; i <= 14; i++) {
-    c.beginPath();
-    c.moveTo(cx + i * W * 0.04, G.wallB);
-    c.lineTo(cx + i * W * 0.2, H);
-    c.stroke();
-  }
-  const poca = c.createRadialGradient(cx, G.micY, 0, cx, G.micY, W * 0.5);
-  poca.addColorStop(0, "rgba(227,154,59,.22)");
-  poca.addColorStop(1, "rgba(227,154,59,0)");
-  c.fillStyle = poca;
-  c.fillRect(0, G.wallB, W, H);
-  c.restore();
 
   // Músicos atrás da mesa
   const ss = u * 0.85;
@@ -340,12 +385,8 @@ export function desenharCena(c: Ctx, e: EstadoCena): void {
   c.globalAlpha = 1;
   c.globalCompositeOperation = "source-over";
 
-  // Vinheta
-  const vg = c.createRadialGradient(cx, H * 0.5, Math.min(W, H) * 0.3, cx, H * 0.5, Math.max(W, H) * 0.8);
-  vg.addColorStop(0, "rgba(26,14,6,0)");
-  vg.addColorStop(1, "rgba(26,14,6,.75)");
-  c.fillStyle = vg;
-  c.fillRect(0, 0, W, H);
+  // Vinheta (pre-renderizada)
+  c.drawImage(e.cache.vinheta, 0, 0, W, H);
 
   // Escurecimento inicial (cena escura antes de começar)
   const escuro = 0.82 * (1 - cl(P / 0.15));
