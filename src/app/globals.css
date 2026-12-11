@@ -87,6 +87,13 @@ body {
   }
 }
 
+/* Seções abaixo da dobra: o navegador só desenha o que está perto da tela (liberar o site fica leve) */
+main > *,
+footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
 @keyframes sdg-marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }

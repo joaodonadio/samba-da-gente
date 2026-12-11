@@ -10,7 +10,7 @@ const extrairId = (url: string) => url.match(/\/reel\/([^/?#]+)/)?.[1] ?? null;
 
 const CARDS = [
   {
-    capa: "/fotos-hd/video-cantar-sorrir-dancar.webp",
+    capa: "/assets/roda-2.png",
     alt: "É pra cantar, sorrir, dançar…",
     titulo: "É pra cantar, sorrir, dançar…",
     views: "9,9 MIL VIEWS",
@@ -19,7 +19,7 @@ const CARDS = [
     quando: "há 2 dias",
   },
   {
-    capa: "/fotos-hd/video-mao-pro-alto.webp",
+    capa: "/assets/galera-1.png",
     alt: "Mão pro alto e cantando com o coração",
     titulo: "Mão pro alto e cantando com o coração",
     views: "5,4 MIL VIEWS",
@@ -28,7 +28,7 @@ const CARDS = [
     quando: "há 1 mês",
   },
   {
-    capa: "/fotos-hd/video-agora-e-oficial.webp",
+    capa: "/assets/video-selfie.png",
     alt: "Alô, família! Agora é oficial",
     titulo: "Alô, família! Agora é oficial",
     views: "2,6 MIL VIEWS",
@@ -148,7 +148,7 @@ export default function Videos() {
 
           const corpo = (
             <>
-              <Image src={c.capa} alt={c.alt} fill quality={90} sizes="(min-width: 768px) 33vw, 90vw" style={{ objectFit: "cover" }} />
+              <Image src={c.capa} alt={c.alt} fill sizes="(min-width: 768px) 33vw, 90vw" style={{ objectFit: "cover" }} />
               <div
                 aria-hidden="true"
                 style={{

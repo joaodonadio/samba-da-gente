@@ -147,11 +147,10 @@ export default function NextEdition() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <Image
-              src="/assets-hd/banner-sympla.webp"
+              src="/assets/banner-sympla.png"
               alt="Arte oficial: Última edição do ano, dress code branco, 13 de dezembro"
-              width={1680}
-              height={905}
-              quality={90}
+              width={516}
+              height={278}
               sizes="(min-width: 1024px) 560px, 90vw"
               style={{ width: "100%", height: "auto", borderRadius: 24, display: "block", border: "1px solid rgba(247,239,226,.14)" }}
             />

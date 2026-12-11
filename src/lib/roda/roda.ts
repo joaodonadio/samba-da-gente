@@ -36,7 +36,7 @@ const AQUECIMENTO_MS = 300; // ignora o acelerômetro logo após ligar (evita pa
 const PAUSA_MOUSE_MS = 350; // sem movimento por esse tempo, o balanço do mouse recomeça
 const DICA_MS = 700;
 const PRAZO_MS = 500;
-const SEGURA_MIC_MS = 3500; // ao chegar no palco, segura a cena do microfone antes da tela final
+const SEGURA_MIC_MS = 1500; // ao chegar no palco, segura a cena do microfone antes da tela final
 
 function capitulo(p: number): number {
   return p < 0.14 ? 0 : p < 0.32 ? 1 : p < 0.5 ? 2 : p < 0.66 ? 3 : p < 0.82 ? 4 : 5;
@@ -165,7 +165,10 @@ export class Roda {
     this.hero = heroi;
     this.ativo = true;
     this.fontes = resolverFontes();
-    this.isTouch = window.matchMedia("(pointer: coarse)").matches;
+    // Celular/tablet: toque como entrada principal. Alguns celulares (modo "site para computador",
+    // caneta, alguns navegadores) não dizem "pointer: coarse", então também vale tela de toque sem mouse fino.
+    const mm = (q: string) => window.matchMedia(q).matches;
+    this.isTouch = mm("(pointer: coarse)") || (navigator.maxTouchPoints > 0 && !mm("(pointer: fine)")) || (navigator.maxTouchPoints > 0 && !mm("(hover: hover)"));
     this.t0 = performance.now();
     this.ultimo = this.t0;
     this.ultimoRaf = this.t0;

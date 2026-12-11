@@ -14,15 +14,29 @@ export default function Experience({ children }: { children: ReactNode }) {
   const [fase, setFase] = useState<Fase>("intro");
   const [versao, setVersao] = useState(0);
   const introRef = useRef<IntroGameHandle>(null);
+  const timerRef = useRef<number | undefined>(undefined);
 
   // Ao recarregar, o navegador não devolve a página rolada no meio: sempre começa na intro.
   useEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   }, []);
 
-  const concluir = useCallback(() => setFase("final"), []);
+  // Libera as seções só depois que a tela final terminou de aparecer: mostrar o site inteiro de uma vez
+  // no meio da animação dava uma travadinha.
+  const concluir = useCallback(() => {
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setFase("final"), 800);
+  }, []);
+
+  // Pular: libera na hora (a intro rola até a próxima seção logo em seguida).
+  const pular = useCallback(() => {
+    window.clearTimeout(timerRef.current);
+    setFase("final");
+    introRef.current?.pular();
+  }, []);
 
   const verDeNovo = useCallback(() => {
+    window.clearTimeout(timerRef.current);
     setVersao((v) => v + 1);
     setFase("intro");
   }, []);
@@ -31,7 +45,7 @@ export default function Experience({ children }: { children: ReactNode }) {
 
   return (
     <div style={{ fontFamily: "var(--font-manrope), system-ui, sans-serif", color: "#F7EFE2", background: "#1A0E06" }}>
-      <Navbar concluido={pronto} onPular={() => introRef.current?.pular()} />
+      <Navbar concluido={pronto} onPular={pular} />
 
       <IntroGame key={versao} ref={introRef} comecarPronto={pronto} onConcluir={concluir} onVerDeNovo={verDeNovo} />
 

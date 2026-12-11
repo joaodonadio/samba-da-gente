@@ -143,7 +143,6 @@ export default function History() {
             <Image
               src={organizadores[0].foto}
               alt="Matheus Sousa"
-              quality={90}
               width={168}
               height={168}
               style={{ width: 84, height: 84, flex: "none", borderRadius: "50%", objectFit: "cover", border: "2px solid #E39A3B" }}
@@ -167,7 +166,6 @@ export default function History() {
             <Image
               src={organizadores[1].foto}
               alt="Pedro Gomes"
-              quality={90}
               width={168}
               height={168}
               style={{ width: 84, height: 84, flex: "none", borderRadius: "50%", objectFit: "cover", border: "2px solid #E39A3B" }}
