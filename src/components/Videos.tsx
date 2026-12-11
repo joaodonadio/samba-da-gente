@@ -10,7 +10,7 @@ const extrairId = (url: string) => url.match(/\/reel\/([^/?#]+)/)?.[1] ?? null;
 
 const CARDS = [
   {
-    capa: "/assets/roda-2.png",
+    capa: "/assets/roda-2.webp",
     alt: "É pra cantar, sorrir, dançar…",
     titulo: "É pra cantar, sorrir, dançar…",
     views: "9,9 MIL VIEWS",
@@ -19,7 +19,7 @@ const CARDS = [
     quando: "há 2 dias",
   },
   {
-    capa: "/assets/galera-1.png",
+    capa: "/assets/galera-1.webp",
     alt: "Mão pro alto e cantando com o coração",
     titulo: "Mão pro alto e cantando com o coração",
     views: "5,4 MIL VIEWS",
@@ -28,7 +28,7 @@ const CARDS = [
     quando: "há 1 mês",
   },
   {
-    capa: "/assets/video-selfie.png",
+    capa: "/assets/video-selfie.webp",
     alt: "Alô, família! Agora é oficial",
     titulo: "Alô, família! Agora é oficial",
     views: "2,6 MIL VIEWS",

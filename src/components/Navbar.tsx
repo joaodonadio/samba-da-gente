@@ -43,7 +43,7 @@ export default function Navbar({ concluido, onPular }: NavbarProps) {
     >
       <a href="#topo" style={{ display: "flex", alignItems: "center", gap: 10, color: "#F7EFE2" }}>
         <Image
-          src="/logo.png"
+          src="/logo.webp"
           alt="Logo Samba da Gente"
           width={40}
           height={40}

@@ -2,11 +2,11 @@ import Image from "next/image";
 
 // Seção #galeria (template v6, linhas 685–696). Grid fixo de 7 blocos; os 2 últimos são as fotos de destaque.
 const FOTOS = [
-  { src: "/assets/roda-1.png", alt: "Músicos na roda", destaque: true },
-  { src: "/assets/galera-1.png", alt: "Galera sambando" },
-  { src: "/assets/faltam-5-dias.png", alt: "Faltam 5 dias" },
-  { src: "/assets/roda-2.png", alt: "Público na roda" },
-  { src: "/assets/proximo-domingo.png", alt: "No próximo domingo" },
+  { src: "/assets/roda-1.webp", alt: "Músicos na roda", destaque: true },
+  { src: "/assets/galera-1.webp", alt: "Galera sambando" },
+  { src: "/assets/faltam-5-dias.webp", alt: "Faltam 5 dias" },
+  { src: "/assets/roda-2.webp", alt: "Público na roda" },
+  { src: "/assets/proximo-domingo.webp", alt: "No próximo domingo" },
   { src: "/galeria-destaque/espaco.webp", alt: "O espaço da roda" },
   { src: "/galeria-destaque/publico.webp", alt: "O público da roda" },
 ];

@@ -53,7 +53,7 @@ export default function FinalScreen({ opacidade, interativo, onVerDeNovo }: Fina
       }}
     >
       <Image
-        src="/logo.png"
+        src="/logo.webp"
         alt="Logo Samba da Gente"
         width={96}
         height={96}

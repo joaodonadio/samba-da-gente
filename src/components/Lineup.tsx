@@ -90,7 +90,7 @@ export default function Lineup() {
             }}
           >
             <Image
-              src="/assets/tem-fuzue-poster.png"
+              src="/assets/tem-fuzue-poster.webp"
               alt="Grupo Tem Fuzuê — gravação do audiovisual"
               fill
               sizes="(min-width: 768px) 40vw, 90vw"
@@ -99,7 +99,7 @@ export default function Lineup() {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <Image src="/tem-fuzue-logo.png" alt="Logo Grupo Tem Fuzuê" width={72} height={72} style={{ width: 72, height: 72, borderRadius: "50%" }} />
+              <Image src="/tem-fuzue-logo.webp" alt="Logo Grupo Tem Fuzuê" width={72} height={72} style={{ width: 72, height: 72, borderRadius: "50%" }} />
               <span
                 style={{
                   fontWeight: 800,
@@ -183,7 +183,7 @@ export default function Lineup() {
             }}
           >
             <Image
-              src="/assets/carrapicho.png"
+              src="/assets/carrapicho.webp"
               alt="Convidado especial Carrapicho Rangel"
               fill
               sizes="(min-width: 768px) 40vw, 90vw"

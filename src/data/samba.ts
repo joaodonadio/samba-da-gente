@@ -77,7 +77,7 @@ export const atracoes = {
     nome: "Grupo Tem Fuzuê",
     handle: "@temfuzueoficial",
     seguidores: "~12,7 mil seguidores",
-    logo: "/tem-fuzue-logo.png",
+    logo: "/tem-fuzue-logo.webp",
     texto: "Gravação do audiovisual especial em homenagem ao Grupo Sensação.",
     instagram: links.temFuzueInstagram,
     whatsapp: links.temFuzueWhats,
