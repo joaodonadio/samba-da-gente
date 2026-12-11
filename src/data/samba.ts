@@ -86,15 +86,6 @@ export const atracoes = {
   convidado: "Carrapicho Rangel",
 };
 
-export type Video = { titulo: string; duracao: string; views: string; url: string; capa?: string };
-
-// Cole aqui a URL do reel (ex.: https://www.instagram.com/reel/ABC123/). Vazio = card leva ao perfil.
-export const videos: Video[] = [
-  { titulo: "É pra cantar, sorrir, dançar…", duracao: "0:49", views: "9,9 mil visualizações", url: "" },
-  { titulo: "É mão pro alto e cantando com o coração!", duracao: "0:14", views: "5,4 mil visualizações", url: "" },
-  { titulo: "Alô, família Samba da Gente! Agora é oficial", duracao: "0:15", views: "2,6 mil visualizações", url: "" },
-];
-
 export const numeros = [
   { valor: 7185, rotulo: "seguidores" },
   { valor: 131, rotulo: "posts" },

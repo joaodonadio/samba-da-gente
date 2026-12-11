@@ -13,21 +13,21 @@ npm run dev      # http://localhost:3000
 
 ## Trocar a próxima edição
 
-Edite **só** o arquivo `src/data/samba.ts`. Ele guarda data, horário, local, preços, links do Sympla e do WhatsApp, atrações, vídeos, números, história e locais. A contagem regressiva usa `evento.inicioISO`.
+Edite **só** o arquivo `src/data/samba.ts`. Ele guarda data, horário, local, preços, links do Sympla e do WhatsApp, atrações, números, história e locais. A contagem regressiva usa `evento.inicioISO`.
 
-### Vídeos do Instagram
+### Vídeos
 
-Em `videos`, cole a URL do reel no campo `url` (ex.: `https://www.instagram.com/reel/ABC123/`). Com URL, o vídeo abre dentro do card ao clicar. Sem URL, o card leva ao perfil.
+Os vídeos ficam em `public/videos/` (MP4 + capa `.webp` com o mesmo nome). Os títulos, views e durações ficam na lista `CARDS` de `src/components/Videos.tsx`. Para trocar um vídeo, substitua o `.mp4` e a capa mantendo o nome, ou adicione um item novo na lista.
 
 ## Fotos
 
-O site segue o design aprovado (v6, em `cursor-kit/referencias/SITE-REFERENCIA-FINAL.html`). A galeria é um grid fixo de 7 fotos, definido em `src/components/Gallery.tsx`:
+O site segue o design aprovado (v6, em `../referencias/SITE-REFERENCIA-FINAL.html`). A galeria é um grid fixo de 7 fotos, definido em `src/components/Gallery.tsx`:
 
 - `public/assets/`: imagens da referência (logo, pôster do Tem Fuzuê, artes, fotos da roda).
 - `public/galeria-destaque/espaco.webp` e `publico.webp`: os dois blocos "espaço" e "público".
 - `public/fotos/matheus.webp` e `pedro.webp`: fotos dos organizadores (caminho em `src/data/samba.ts`).
 
-Para trocar uma foto, substitua o arquivo mantendo o mesmo nome. Para converter fotos grandes em `.webp` otimizado, solte-as em `public/galeria/_raw/` (essa pasta não vai para o GitHub) e rode `npm run images`: elas saem em `public/galeria/`.
+Todas as imagens do site são `.webp`. Para trocar uma foto, substitua o arquivo mantendo o mesmo nome. As fotos completas das rodas (Drive) ficam fora do site, em `../fotos-rodas/`.
 
 A logo é gerada por `node scripts/make-logo.mjs`.
 

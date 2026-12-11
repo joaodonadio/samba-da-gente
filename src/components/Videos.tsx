@@ -1,41 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
-import { links, videos } from "@/data/samba";
+import { useState } from "react";
+import { links } from "@/data/samba";
 
-// Seção #videos (template v6, linhas 618–646). Textos e capas literais do template.
-// URL do reel vem de samba.ts (videos[i].url): com URL, o embed só carrega ao clicar; sem URL, o card leva ao perfil.
-const extrairId = (url: string) => url.match(/\/reel\/([^/?#]+)/)?.[1] ?? null;
+// Seção #videos (template v6, linhas 618–646). Os vídeos são MP4 hospedados no próprio site (public/videos);
+// a capa é um quadro do próprio vídeo e o arquivo só é baixado quando a pessoa clica em reproduzir.
 
-const CARDS = [
-  {
-    capa: "/assets/roda-2.webp",
-    alt: "É pra cantar, sorrir, dançar…",
-    titulo: "É pra cantar, sorrir, dançar…",
-    views: "9,9 MIL VIEWS",
-    destaque: true,
-    duracao: "0:49",
-    quando: "há 2 dias",
-  },
-  {
-    capa: "/assets/galera-1.webp",
-    alt: "Mão pro alto e cantando com o coração",
-    titulo: "Mão pro alto e cantando com o coração",
-    views: "5,4 MIL VIEWS",
-    destaque: false,
-    duracao: "0:14",
-    quando: "há 1 mês",
-  },
-  {
-    capa: "/assets/video-selfie.webp",
-    alt: "Alô, família! Agora é oficial",
-    titulo: "Alô, família! Agora é oficial",
-    views: "2,6 MIL VIEWS",
-    destaque: false,
-    duracao: "0:15",
-    quando: "há 7 dias",
-  },
+const CARDS: {
+  video: string;
+  alt: string;
+  titulo: string;
+  views: string | null;
+  destaque: boolean;
+  duracao: string;
+  quando: string | null;
+}[] = [
+  { video: "cantar-sorrir-dancar", alt: "É pra cantar, sorrir, dançar…", titulo: "É pra cantar, sorrir, dançar…", views: "9,9 MIL VIEWS", destaque: true, duracao: "0:49", quando: "há 2 dias" },
+  { video: "mao-pro-alto", alt: "Mão pro alto e cantando com o coração", titulo: "Mão pro alto e cantando com o coração", views: "5,4 MIL VIEWS", destaque: false, duracao: "0:14", quando: "há 1 mês" },
+  { video: "agora-e-oficial", alt: "Alô, família! Agora é oficial", titulo: "Alô, família! Agora é oficial", views: "2,6 MIL VIEWS", destaque: false, duracao: "1:05", quando: "há 7 dias" },
+  { video: "roda-lotada", alt: "A roda lotada debaixo da tenda", titulo: "A roda lotada", views: null, destaque: false, duracao: "0:36", quando: null },
 ];
 
 const cardEstilo = {
@@ -114,41 +98,26 @@ export default function Videos() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,260px),1fr))", gap: 18 }}>
         {CARDS.map((c, i) => {
-          const id = extrairId(videos[i]?.url ?? "");
-
-          if (id && ativo === i) {
+          if (ativo === i) {
             return (
-              <div key={c.titulo} style={cardEstilo}>
-                <iframe
-                  src={`https://www.instagram.com/reel/${id}/embed`}
+              <div key={c.video} style={cardEstilo}>
+                <video
+                  src={`/videos/${c.video}.mp4`}
+                  poster={`/videos/${c.video}.webp`}
                   title={`Vídeo: ${c.titulo}`}
-                  loading="lazy"
-                  allow="encrypted-media; autoplay; clipboard-write"
-                  allowFullScreen
-                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="auto"
+                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", background: "#000" }}
                 />
               </div>
             );
           }
 
-          const play: ReactNode = id ? (
-            <button
-              type="button"
-              onClick={() => setAtivo(i)}
-              aria-label={`Reproduzir: ${c.titulo}`}
-              style={{ ...playEstilo, cursor: "pointer", padding: 0 }}
-            >
-              ▶
-            </button>
-          ) : (
-            <span aria-hidden="true" style={playEstilo}>
-              ▶
-            </span>
-          );
-
-          const corpo = (
-            <>
-              <Image src={c.capa} alt={c.alt} fill sizes="(min-width: 768px) 33vw, 90vw" style={{ objectFit: "cover" }} />
+          return (
+            <div key={c.video} className={hover} style={cardEstilo}>
+              <Image src={`/videos/${c.video}.webp`} alt={c.alt} fill sizes="(min-width: 768px) 25vw, 90vw" style={{ objectFit: "cover" }} />
               <div
                 aria-hidden="true"
                 style={{
@@ -158,49 +127,41 @@ export default function Videos() {
                     "linear-gradient(180deg,rgba(26,14,6,.35) 0%,rgba(26,14,6,0) 30%,rgba(26,14,6,.1) 55%,rgba(26,14,6,.92) 100%)",
                 }}
               />
-              <div style={{ position: "absolute", top: 14, left: 14, right: 14, display: "flex", justifyContent: "space-between" }}>
-                <span
-                  style={{
-                    fontWeight: 800,
-                    fontSize: 11,
-                    letterSpacing: ".1em",
-                    padding: "6px 10px",
-                    borderRadius: 999,
-                    background: c.destaque ? "#E39A3B" : "rgba(26,14,6,.6)",
-                    color: c.destaque ? "#1A0E06" : "#F7EFE2",
-                  }}
-                >
-                  {c.views}
-                </span>
+              <div style={{ position: "absolute", top: 14, left: 14, right: 14, display: "flex", justifyContent: c.views ? "space-between" : "flex-end" }}>
+                {c.views && (
+                  <span
+                    style={{
+                      fontWeight: 800,
+                      fontSize: 11,
+                      letterSpacing: ".1em",
+                      padding: "6px 10px",
+                      borderRadius: 999,
+                      background: c.destaque ? "#E39A3B" : "rgba(26,14,6,.6)",
+                      color: c.destaque ? "#1A0E06" : "#F7EFE2",
+                    }}
+                  >
+                    {c.views}
+                  </span>
+                )}
                 <span style={{ fontWeight: 700, fontSize: 12, padding: "6px 10px", borderRadius: 999, background: "rgba(26,14,6,.6)" }}>
                   {c.duracao}
                 </span>
               </div>
-              {play}
-              <div style={{ position: "absolute", left: 18, right: 18, bottom: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => setAtivo(i)}
+                aria-label={`Reproduzir: ${c.titulo}`}
+                style={{ ...playEstilo, cursor: "pointer", padding: 0 }}
+              >
+                ▶
+              </button>
+              <div style={{ position: "absolute", left: 18, right: 18, bottom: 18, display: "flex", flexDirection: "column", gap: 6, pointerEvents: "none" }}>
                 <span style={{ fontFamily: "var(--font-instrument),serif", fontStyle: "italic", fontSize: 28, lineHeight: 1.02 }}>
                   {c.titulo}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.75 }}>{c.quando} · assistir no Instagram</span>
+                <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.75 }}>{c.quando ? `${c.quando} · ` : ""}toque para assistir</span>
               </div>
-            </>
-          );
-
-          return id ? (
-            <div key={c.titulo} className={hover} style={cardEstilo}>
-              {corpo}
             </div>
-          ) : (
-            <a
-              key={c.titulo}
-              href={links.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={hover}
-              style={cardEstilo}
-            >
-              {corpo}
-            </a>
           );
         })}
       </div>
