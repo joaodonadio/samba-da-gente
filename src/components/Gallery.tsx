@@ -2,11 +2,11 @@ import Image from "next/image";
 
 // Seção #galeria (template v6, linhas 685–696). Grid fixo de 7 blocos; os 2 últimos são as fotos de destaque.
 const FOTOS = [
-  { src: "/assets/roda-1.png", alt: "Músicos na roda", destaque: true },
-  { src: "/assets/galera-1.png", alt: "Galera sambando" },
-  { src: "/assets/faltam-5-dias.png", alt: "Faltam 5 dias" },
-  { src: "/assets/roda-2.png", alt: "Público na roda" },
-  { src: "/assets/proximo-domingo.png", alt: "No próximo domingo" },
+  { src: "/fotos-hd/musicos-na-roda.webp", alt: "Músicos na roda", destaque: true },
+  { src: "/fotos-hd/galera-sambando.webp", alt: "Galera sambando" },
+  { src: "/assets-hd/faltam-5-dias.webp", alt: "Faltam 5 dias" },
+  { src: "/fotos-hd/galera-na-roda.webp", alt: "Público na roda" },
+  { src: "/assets-hd/proximo-domingo.webp", alt: "No próximo domingo" },
   { src: "/galeria-destaque/espaco.webp", alt: "O espaço da roda" },
   { src: "/galeria-destaque/publico.webp", alt: "O público da roda" },
 ];
@@ -26,7 +26,7 @@ export default function Gallery() {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontWeight: 700, fontSize: 12, letterSpacing: ".18em", color: "#E39A3B" }}>
-          <span style={{ width: 28, height: 1, background: "#E39A3B" }} />
+          <span style={{ width: 28, height: 1, background: "#E5195E" }} />
           GALERIA
         </div>
         <h2
@@ -47,7 +47,7 @@ export default function Gallery() {
               fontStyle: "italic",
               fontWeight: 400,
               textTransform: "none",
-              color: "#E39A3B",
+              color: "#E5195E",
             }}
           >
             em cada roda
@@ -78,7 +78,7 @@ export default function Gallery() {
               src={f.src}
               alt={f.alt}
               fill
-              sizes={f.destaque ? "(min-width: 768px) 40vw, 90vw" : "(min-width: 768px) 20vw, 45vw"}
+              sizes={f.destaque ? "(min-width: 768px) 40vw, 90vw" : "(min-width: 768px) 20vw, 90vw"}
               style={{ objectFit: "cover" }}
               priority={i === 0}
             />

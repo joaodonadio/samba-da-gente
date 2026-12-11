@@ -83,7 +83,7 @@ export default function History() {
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, fontWeight: 700, fontSize: 12, letterSpacing: ".18em", color: "#E39A3B" }}>
-              <span style={{ width: 28, height: 1, background: "#E39A3B" }} />
+              <span style={{ width: 28, height: 1, background: "#E5195E" }} />
               NOSSA HISTÓRIA
             </div>
             <h2
@@ -143,8 +143,8 @@ export default function History() {
             <Image
               src={organizadores[0].foto}
               alt="Matheus Sousa"
-              width={84}
-              height={84}
+              width={168}
+              height={168}
               style={{ width: 84, height: 84, flex: "none", borderRadius: "50%", objectFit: "cover", border: "2px solid #E39A3B" }}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 140 }}>
@@ -166,8 +166,8 @@ export default function History() {
             <Image
               src={organizadores[1].foto}
               alt="Pedro Gomes"
-              width={84}
-              height={84}
+              width={168}
+              height={168}
               style={{ width: 84, height: 84, flex: "none", borderRadius: "50%", objectFit: "cover", border: "2px solid #E39A3B" }}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 140 }}>

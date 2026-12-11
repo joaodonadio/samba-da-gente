@@ -53,7 +53,7 @@ export default function NextEdition() {
             color: "#E39A3B",
           }}
         >
-          <span style={{ width: 28, height: 1, background: "#E39A3B" }} />
+          <span style={{ width: 28, height: 1, background: "#E5195E" }} />
           PRÓXIMA EDIÇÃO
         </div>
 
@@ -126,6 +126,7 @@ export default function NextEdition() {
                   href={LINK_MAPS}
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="sdg-alvo-toque"
                   style={{
                     fontWeight: 700,
                     fontSize: 17,
@@ -146,7 +147,7 @@ export default function NextEdition() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <Image
-              src="/assets/banner-sympla.png"
+              src="/assets-hd/banner-sympla.webp"
               alt="Arte oficial: Última edição do ano, dress code branco, 13 de dezembro"
               width={516}
               height={278}

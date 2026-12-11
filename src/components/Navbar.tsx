@@ -43,13 +43,14 @@ export default function Navbar({ concluido, onPular }: NavbarProps) {
     >
       <a href="#topo" style={{ display: "flex", alignItems: "center", gap: 10, color: "#F7EFE2" }}>
         <Image
-          src="/assets/logo-sdg.png"
+          src="/logo.png"
           alt="Logo Samba da Gente"
           width={40}
           height={40}
           style={{ width: 40, height: 40, flex: "none", borderRadius: "50%" }}
         />
         <span
+          className="sdg-nav-marca"
           style={{
             fontFamily: "var(--font-big), sans-serif",
             fontWeight: 900,

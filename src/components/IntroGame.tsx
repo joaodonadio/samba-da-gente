@@ -17,6 +17,7 @@ interface IntroGameProps {
 
 const ESTADO_INICIAL: EstadoRoda = {
   p: 0,
+  passos: 0,
   chap: 0,
   done: false,
   isTouch: false,
@@ -24,6 +25,7 @@ const ESTADO_INICIAL: EstadoRoda = {
   tall: true,
   chips: false,
   motionOn: false,
+  suporte: "nenhum",
 };
 
 const cl = (v: number) => Math.min(1, Math.max(0, v));
@@ -64,10 +66,17 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
   const rodaRef = useRef<Roda | null>(null);
   const concluirRef = useRef(onConcluir);
   const [est, setEst] = useState<EstadoRoda>(ESTADO_INICIAL);
+  // Aviso inicial: fica até ter 3 passos E 5 s desde que a intro apareceu (o que vier por último).
+  const [cincoSegundos, setCincoSegundos] = useState(false);
 
   useEffect(() => {
     concluirRef.current = onConcluir;
   }, [onConcluir]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setCincoSegundos(true), 5000);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -90,12 +99,26 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
 
   useImperativeHandle(ref, () => ({ pular: () => rodaRef.current?.pular() }), []);
 
-  const { p, chap, isTouch, wide, chips, motionOn } = est;
+  const { p, passos, chap, done, isTouch, wide, chips, motionOn, suporte } = est;
   const introOp = 1 - cl((p - 0.02) / 0.09);
+  // Aviso de instrução: some só com 3 passos E 5 s (ou ao pular/terminar, ou ao chegar perto do fim).
+  const avisoOp = !done && p < 0.8 && !(cincoSegundos && passos >= 3) ? 1 : 0;
+  // Texto de destaque: rosa da logo clareado, legível sobre a placa escura.
+  const ROSA_TEXTO = "#FF4F8B";
+  const placa = {
+    background: "rgba(26,14,6,.88)",
+    backdropFilter: "blur(6px)",
+    WebkitBackdropFilter: "blur(6px)",
+    borderRadius: 16,
+    boxSizing: "border-box",
+  } as const;
+  const sombraTexto = "0 1px 2px rgba(0,0,0,.6)";
   const finOp = cl((p - 0.84) / 0.08);
-  const capOp = cl((p - 0.12) / 0.04) * (1 - cl((p - 0.82) / 0.04));
+  // Legenda/trilho só aparecem depois que o aviso inicial some (não disputam a tela com ele).
+  const capOp = cl((p - 0.12) / 0.04) * (1 - cl((p - 0.82) / 0.04)) * (avisoOp ? 0 : 1);
   const barra = Math.round(cl((p - 0.14) / 0.66) * 100);
-  const askMotion = isTouch && !motionOn;
+  // Botão só no iOS (precisa de permissão no clique); Android liga o sensor sozinho.
+  const askMotion = isTouch && !motionOn && suporte === "permissao";
   const cap = CENAS[chap];
   const rail = trilho(chap);
 
@@ -116,9 +139,10 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
           height: "100svh",
           minHeight: 560,
           overflow: "hidden",
-          touchAction: "none",
-          userSelect: "none",
-          WebkitUserSelect: "none",
+          // Intro ativa: bloqueia seleção e toque (roda); depois do fim, volta ao normal.
+          touchAction: done ? "auto" : "none",
+          userSelect: done ? "auto" : "none",
+          WebkitUserSelect: done ? "auto" : "none",
         }}
       >
         <canvas
@@ -126,14 +150,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" }}
         />
 
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            opacity: introOp,
-            pointerEvents: introOp > 0.5 ? "auto" : "none",
-          }}
-        >
+        <div style={{ position: "absolute", inset: 0, opacity: introOp }}>
           {chips &&
             CHIPS.map((c) => (
               <span
@@ -143,6 +160,26 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
                 {c.texto}
               </span>
             ))}
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: avisoOp,
+            transition: done ? "none" : "opacity .6s ease",
+            pointerEvents: avisoOp > 0.5 ? "auto" : "none",
+          }}
+        >
+          {/* Escurece a cena atrás do aviso: a roda acende nos primeiros passos e o texto precisa continuar legível. */}
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "radial-gradient(ellipse 70% 60% at 50% 55%, rgba(26,14,6,.82) 0%, rgba(26,14,6,.6) 55%, rgba(26,14,6,.25) 100%)",
+            }}
+          />
           <div
             style={{
               position: "absolute",
@@ -251,7 +288,11 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
               </button>
             )}
             <span style={{ fontWeight: 600, fontSize: 13, color: "rgba(247,239,226,.55)" }}>
-              {isTouch ? "ou arraste o dedo pros lados" : "ou use ← → / A D no teclado"}
+              {isTouch
+                ? suporte === "nenhum"
+                  ? "Toque em Pular para entrar"
+                  : ""
+                : "ou use ← → / A D no teclado"}
             </span>
           </div>
         </div>
@@ -265,11 +306,25 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             display: "flex",
             flexDirection: "column",
             gap: 10,
+            padding: "14px 18px",
+            ...placa,
             opacity: capOp,
             pointerEvents: "none",
           }}
         >
-          <span style={{ fontWeight: 700, fontSize: 12, letterSpacing: ".18em", color: "#E39A3B" }}>
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: ".18em",
+              color: ROSA_TEXTO,
+              textShadow: sombraTexto,
+            }}
+          >
+            <span style={{ width: 18, height: 2, borderRadius: 999, background: "#E5195E" }} />
             CENA {cap.n} — {cap.label}
           </span>
           <span
@@ -278,7 +333,8 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
               fontStyle: "italic",
               fontSize: "clamp(28px,3.6vw,48px)",
               lineHeight: 1.05,
-              textShadow: "0 2px 24px rgba(0,0,0,.6)",
+              color: "#F7EFE2",
+              textShadow: sombraTexto,
             }}
           >
             {cap.text}
@@ -295,6 +351,8 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
               display: "flex",
               flexDirection: "column",
               gap: 14,
+              padding: "14px 18px",
+              ...placa,
               opacity: capOp,
               pointerEvents: "none",
             }}
@@ -311,7 +369,8 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
                   fontSize: 12,
                   letterSpacing: ".12em",
                   opacity: r.op,
-                  color: r.col,
+                  color: r.col === "#E39A3B" ? ROSA_TEXTO : r.col,
+                  textShadow: sombraTexto,
                 }}
               >
                 <span>{r.label}</span>
@@ -329,16 +388,18 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             transform: "translateX(-50%)",
             display: "flex",
             alignItems: "center",
-            gap: 12,
-            padding: "8px 8px 8px 18px",
+            gap: "clamp(8px,2.5vw,12px)",
+            padding: "6px 6px 6px clamp(12px,4vw,18px)",
+            maxWidth: "calc(100vw - 16px)",
             borderRadius: 999,
-            background: "rgba(43,22,8,.55)",
+            background: "rgba(26,14,6,.88)",
             border: "1px solid rgba(247,239,226,.16)",
             backdropFilter: "blur(16px)",
             WebkitBackdropFilter: "blur(16px)",
             opacity: capOp,
             pointerEvents: capOp > 0.5 ? "auto" : "none",
             whiteSpace: "nowrap",
+            textShadow: sombraTexto,
           }}
         >
           <span style={{ fontWeight: 700, fontSize: 12, letterSpacing: ".12em" }}>
@@ -346,7 +407,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
           </span>
           <div
             style={{
-              width: "min(160px,28vw)",
+              width: "min(160px,22vw)",
               height: 5,
               background: "rgba(247,239,226,.15)",
               borderRadius: 999,
@@ -368,7 +429,8 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
                 background: "#E39A3B",
                 border: "none",
                 borderRadius: 999,
-                padding: "8px 12px",
+                minHeight: 44,
+                padding: "0 14px",
               }}
             >
               Ativar balanço
@@ -379,7 +441,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
                 fontFamily: "var(--font-big), sans-serif",
                 fontWeight: 900,
                 fontSize: 15,
-                color: "#E39A3B",
+                color: ROSA_TEXTO,
                 paddingRight: 10,
               }}
             >

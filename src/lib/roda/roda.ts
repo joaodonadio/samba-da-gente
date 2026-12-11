@@ -10,6 +10,7 @@ export type Fase = "intro" | "playing" | "win";
 // Snapshot publicado para a interface (só quando algo visível muda).
 export interface EstadoRoda {
   p: number; // progresso 0..1 (caminhada até o microfone)
+  passos: number; // passos dados até agora (0..passos totais)
   chap: number; // capítulo 0..5
   done: boolean;
   isTouch: boolean;
@@ -17,6 +18,7 @@ export interface EstadoRoda {
   tall: boolean; // altura > 760 px
   chips: boolean; // etiquetas flutuantes (telas >= 1180 px)
   motionOn: boolean; // acelerômetro ativo
+  suporte: SuporteMovimento; // como o aparelho entrega o acelerômetro
 }
 
 export interface OpcoesRoda {
@@ -29,6 +31,8 @@ export interface OpcoesRoda {
 const PASSOS_PADRAO = 24;
 const LIMIAR_MOVIMENTO = 4.5;
 const INTERVALO_MOVIMENTO_MS = 150;
+const AQUECIMENTO_MS = 300; // ignora o acelerômetro logo após ligar (evita passo falso)
+const PAUSA_MOUSE_MS = 350; // sem movimento por esse tempo, o balanço do mouse recomeça
 const DICA_MS = 700;
 const PRAZO_MS = 500;
 
@@ -76,6 +80,15 @@ export function abrirExterno(e: ReactMouseEvent<HTMLAnchorElement>): void {
 
 type PermissaoMovimento = { requestPermission?: () => Promise<string> };
 
+// "permissao": iOS (precisa de clique para pedir); "automatico": Android/Chrome; "nenhum": sem sensor.
+export type SuporteMovimento = "permissao" | "automatico" | "nenhum";
+
+export function suporteMovimento(): SuporteMovimento {
+  if (typeof DeviceMotionEvent === "undefined") return "nenhum";
+  const dm = DeviceMotionEvent as unknown as PermissaoMovimento;
+  return typeof dm.requestPermission === "function" ? "permissao" : "automatico";
+}
+
 export class Roda {
   private readonly opcoes: OpcoesRoda;
   private readonly passos: number;
@@ -118,15 +131,18 @@ export class Roda {
   private hintAt = -9999;
   private lastStep = 0;
   private grav = 0;
-  private wheelAt = 0;
-  private touchY: number | null = null;
+  private gravIniciada = false;
+  private motionDesde = 0;
   private mLast: number | null = null;
+  private mLastY: number | null = null;
+  private mUltimo = 0;
   private mDir = 0;
   private mAcc = 0;
   private isTouch = false;
   private wide = false;
   private tall = false;
   private motionOn = false;
+  private suporte: SuporteMovimento = "nenhum";
   private publicado: EstadoRoda | null = null;
 
   constructor(opcoes: OpcoesRoda) {
@@ -172,10 +188,14 @@ export class Roda {
 
     window.addEventListener("keydown", this.aoTecla);
     heroi.addEventListener("pointermove", this.aoPonteiro);
+    heroi.addEventListener("pointerleave", this.aoSairPonteiro);
     window.addEventListener("wheel", this.aoRoda, { passive: false });
     window.addEventListener("touchmove", this.aoToque, { passive: false });
-    window.addEventListener("touchend", this.aoFimToque);
     window.scrollTo(0, 0);
+
+    // Android/Chrome não pede permissão: liga o acelerômetro sozinho. iOS espera o botão.
+    this.suporte = suporteMovimento();
+    if (this.suporte === "automatico") this.ligarMovimento();
 
     if (this.opcoes.comecarPronto) {
       this.started = true;
@@ -205,9 +225,9 @@ export class Roda {
     this.io = null;
     window.removeEventListener("keydown", this.aoTecla);
     this.hero?.removeEventListener("pointermove", this.aoPonteiro);
+    this.hero?.removeEventListener("pointerleave", this.aoSairPonteiro);
     window.removeEventListener("wheel", this.aoRoda);
     window.removeEventListener("touchmove", this.aoToque);
-    window.removeEventListener("touchend", this.aoFimToque);
     window.removeEventListener("devicemotion", this.aoMovimento);
     this.canvas = null;
     this.ctx = null;
@@ -228,16 +248,24 @@ export class Roda {
     }, 50);
   }
 
-  // Balanço no celular: pede permissão do acelerômetro (iOS exige clique) e liga o devicemotion.
+  // Balanço no celular (iOS): pede permissão do acelerômetro no clique; liga só se "granted".
   async iniciarMovimento(): Promise<void> {
+    const dm = typeof DeviceMotionEvent !== "undefined" ? (DeviceMotionEvent as unknown as PermissaoMovimento) : null;
+    if (!dm || typeof dm.requestPermission !== "function") return;
     try {
-      const dm = typeof DeviceMotionEvent !== "undefined" ? (DeviceMotionEvent as unknown as PermissaoMovimento) : null;
-      if (dm && typeof dm.requestPermission === "function") await dm.requestPermission();
+      if ((await dm.requestPermission()) !== "granted") return;
     } catch {
-      // Sem permissão: o botão some mesmo assim, como no template.
+      return;
     }
+    this.ligarMovimento();
+  }
+
+  // Registra o devicemotion e zera a calibração (aquecimento antes de contar passo).
+  private ligarMovimento(): void {
     window.removeEventListener("devicemotion", this.aoMovimento);
     window.addEventListener("devicemotion", this.aoMovimento);
+    this.motionDesde = performance.now();
+    this.gravIniciada = false;
     this.motionOn = true;
     this.publicar();
   }
@@ -286,6 +314,7 @@ export class Roda {
   private publicar(): void {
     const estado: EstadoRoda = {
       p: this.p,
+      passos: Math.round(this.prog * this.passos),
       chap: capitulo(this.p),
       done: this.done,
       isTouch: this.isTouch,
@@ -293,11 +322,13 @@ export class Roda {
       tall: this.tall,
       chips: this.wide && this.tall && this.W >= 1180,
       motionOn: this.motionOn,
+      suporte: this.suporte,
     };
     const a = this.publicado;
     const mudou =
       !a ||
       a.done !== estado.done ||
+      a.passos !== estado.passos ||
       a.isTouch !== estado.isTouch ||
       a.wide !== estado.wide ||
       a.tall !== estado.tall ||
@@ -391,11 +422,11 @@ export class Roda {
   }
 
   // Troca de direção = 1 passo. Repetir o mesmo lado mostra o balão "PRO OUTRO LADO!".
-  private passo(d: number, motion = false): void {
+  private passo(d: number): void {
     if (!this.storyAtiva()) return;
     const agora = performance.now();
     if (d === this.lastDir) {
-      if (!motion) this.hintAt = agora;
+      this.hintAt = agora;
       return;
     }
     this.lastDir = d;
@@ -412,16 +443,34 @@ export class Roda {
     else if (k === "d" || k === "arrowright") this.passo(1);
   };
 
-  // Mouse/dedo pros lados: conta depois de ~3,5% da largura numa mesma direção.
+  // Mouse pros lados: só conta um balanço deliberado (acúmulo de max(60 px, 8% da largura)
+  // na mesma direção, sem pausa de 350 ms e com movimento mais horizontal que vertical).
   private aoPonteiro = (ev: PointerEvent): void => {
     if (!this.storyAtiva()) return;
+    if (ev.pointerType === "touch") return;
+    // Sobre botão/link (ex.: Pular) não conta passo.
+    if (ev.target instanceof Element && ev.target.closest("button, a")) {
+      this.mLast = null;
+      this.mLastY = null;
+      return;
+    }
+    const agora = performance.now();
     const x = ev.clientX;
-    if (this.mLast == null) {
+    const y = ev.clientY;
+    if (this.mLast == null || this.mLastY == null || agora - this.mUltimo > PAUSA_MOUSE_MS) {
       this.mLast = x;
+      this.mLastY = y;
+      this.mUltimo = agora;
+      this.mAcc = 0;
+      this.mDir = 0;
       return;
     }
     const dx = x - this.mLast;
+    const dy = y - this.mLastY;
     this.mLast = x;
+    this.mLastY = y;
+    this.mUltimo = agora;
+    if (Math.abs(dx) < Math.abs(dy)) return;
     const d = Math.sign(dx);
     if (!d) return;
     if (d !== this.mDir) {
@@ -429,43 +478,34 @@ export class Roda {
       this.mAcc = 0;
     }
     this.mAcc += Math.abs(dx);
-    if (this.mAcc > Math.max(28, this.W * 0.035)) {
+    if (this.mAcc > Math.max(60, this.W * 0.08)) {
       this.mAcc = -1e9;
       this.passo(d);
     }
   };
 
+  private aoSairPonteiro = (): void => {
+    this.mLast = null;
+    this.mLastY = null;
+  };
+
+  // Rodinha do mouse: não conta passo; só impede a página de rolar por baixo da intro.
   private aoRoda = (ev: WheelEvent): void => {
     if (!this.storyAtiva()) return;
     ev.preventDefault();
-    const agora = performance.now();
-    if (agora - this.wheelAt < 90) return;
-    this.wheelAt = agora;
-    this.passo(this.lastDir ? -this.lastDir : 1);
   };
 
+  // Toque: não conta passo; só impede a página de rolar por baixo da intro.
   private aoToque = (ev: TouchEvent): void => {
     if (!this.storyAtiva()) return;
     ev.preventDefault();
-    const toque = ev.touches[0];
-    if (!toque) return;
-    if (this.touchY == null) {
-      this.touchY = toque.clientY;
-      return;
-    }
-    if (Math.abs(toque.clientY - this.touchY) > 26) {
-      this.touchY = toque.clientY;
-      this.passo(this.lastDir ? -this.lastDir : 1);
-    }
-  };
-
-  private aoFimToque = (): void => {
-    this.touchY = null;
   };
 
   // Acelerômetro: passo quando a aceleração lateral passa do limiar, com intervalo mínimo.
+  // Aquecimento de 300 ms e, sem aceleração linear, passa-alta com grav iniciada na 1ª leitura.
   private aoMovimento = (ev: DeviceMotionEvent): void => {
     if (!this.storyAtiva()) return;
+    const agora = performance.now();
     let x: number;
     const linear = ev.acceleration;
     if (linear && linear.x != null) {
@@ -473,12 +513,17 @@ export class Roda {
     } else {
       const comGravidade = ev.accelerationIncludingGravity;
       if (!comGravidade || comGravidade.x == null) return;
+      if (!this.gravIniciada) {
+        this.grav = comGravidade.x;
+        this.gravIniciada = true;
+      }
       this.grav = this.grav * 0.85 + comGravidade.x * 0.15;
       x = comGravidade.x - this.grav;
     }
-    if (Math.abs(x) > LIMIAR_MOVIMENTO) {
-      const agora = performance.now();
-      if (agora - this.lastStep > INTERVALO_MOVIMENTO_MS) this.passo(Math.sign(x), true);
+    if (agora - this.motionDesde < AQUECIMENTO_MS) return;
+    if (Math.abs(x) > LIMIAR_MOVIMENTO && agora - this.lastStep > INTERVALO_MOVIMENTO_MS) {
+      this.lastStep = agora;
+      this.passo(Math.sign(x));
     }
   };
 }

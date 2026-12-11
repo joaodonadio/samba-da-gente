@@ -10,7 +10,7 @@ const extrairId = (url: string) => url.match(/\/reel\/([^/?#]+)/)?.[1] ?? null;
 
 const CARDS = [
   {
-    capa: "/assets/roda-2.png",
+    capa: "/fotos-hd/video-cantar-sorrir-dancar.webp",
     alt: "É pra cantar, sorrir, dançar…",
     titulo: "É pra cantar, sorrir, dançar…",
     views: "9,9 MIL VIEWS",
@@ -19,7 +19,7 @@ const CARDS = [
     quando: "há 2 dias",
   },
   {
-    capa: "/assets/galera-1.png",
+    capa: "/fotos-hd/video-mao-pro-alto.webp",
     alt: "Mão pro alto e cantando com o coração",
     titulo: "Mão pro alto e cantando com o coração",
     views: "5,4 MIL VIEWS",
@@ -28,7 +28,7 @@ const CARDS = [
     quando: "há 1 mês",
   },
   {
-    capa: "/assets/video-selfie.png",
+    capa: "/fotos-hd/video-agora-e-oficial.webp",
     alt: "Alô, família! Agora é oficial",
     titulo: "Alô, família! Agora é oficial",
     views: "2,6 MIL VIEWS",
@@ -86,7 +86,7 @@ export default function Videos() {
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, fontWeight: 700, fontSize: 12, letterSpacing: ".18em", color: "#E39A3B" }}>
-            <span style={{ width: 28, height: 1, background: "#E39A3B" }} />
+            <span style={{ width: 28, height: 1, background: "#E5195E" }} />
             EM ALTA NO INSTAGRAM
           </div>
           <h2

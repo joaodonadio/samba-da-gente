@@ -63,7 +63,7 @@ export default function Footer() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <Image src="/assets/logo-sdg.png" alt="Logo Samba da Gente" width={88} height={88} style={{ width: 88, height: 88, borderRadius: "50%" }} />
+            <Image src="/logo.png" alt="Logo Samba da Gente" width={88} height={88} style={{ width: 88, height: 88, borderRadius: "50%" }} />
             <div
               style={{
                 fontFamily: "var(--font-instrument),serif",

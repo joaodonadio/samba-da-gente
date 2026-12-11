@@ -23,6 +23,7 @@ const botao: CSSProperties = {
   borderRadius: 999,
   padding: "14px 22px",
   textDecoration: "none",
+  cursor: "pointer",
 };
 
 // Tela final da v6: sobreposta à cena (o fundo é a própria roda, escurecida).
@@ -45,10 +46,14 @@ export default function FinalScreen({ opacidade, interativo, onVerDeNovo }: Fina
         padding: "96px 20px 32px",
         textAlign: "center",
         overflow: "hidden",
+        // Texto selecionável com o mouse e cursor de texto; links e botões têm cursor de ponteiro.
+        userSelect: "text",
+        WebkitUserSelect: "text",
+        cursor: "text",
       }}
     >
       <Image
-        src="/assets/logo-sdg.png"
+        src="/logo.png"
         alt="Logo Samba da Gente"
         width={96}
         height={96}

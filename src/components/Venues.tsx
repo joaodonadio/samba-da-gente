@@ -42,7 +42,7 @@ export default function Venues() {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontWeight: 700, fontSize: 12, letterSpacing: ".18em", color: "#E39A3B" }}>
-          <span style={{ width: 28, height: 1, background: "#E39A3B" }} />
+          <span style={{ width: 28, height: 1, background: "#E5195E" }} />
           ONDE A RODA JÁ ACONTECEU
         </div>
         <h2

@@ -16,7 +16,7 @@ function Grupo() {
         <span key={"a" + j} style={j % 2 ? { color: "transparent", WebkitTextStroke: "1.5px #F7EFE2" } : undefined}>
           {s}
         </span>,
-        <span key={"b" + j} style={{ color: "#E39A3B", fontSize: ".6em" }}>
+        <span key={"b" + j} style={{ color: "#E5195E", fontSize: ".6em" }}>
           ✦
         </span>,
       ])}
@@ -40,8 +40,8 @@ export default function Marquee() {
         color: "#F7EFE2",
       }}
     >
-      <style>{"@keyframes sdg-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}"}</style>
-      <div style={{ display: "flex", width: "max-content", animation: "sdg-marquee 40s linear infinite" }}>
+      <style>{"@keyframes sdg-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}.sdg-marquee-faixa:hover{animation-play-state:paused}"}</style>
+      <div className="sdg-marquee-faixa" style={{ display: "flex", width: "max-content", animation: "sdg-marquee 120s linear infinite" }}>
         <Grupo />
         <Grupo />
       </div>

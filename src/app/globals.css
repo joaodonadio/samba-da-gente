@@ -41,8 +41,8 @@ body {
 }
 
 ::selection {
-  background: var(--caramelo);
-  color: var(--creme);
+  background: var(--pink);
+  color: #fff;
 }
 
 /* Estilos globais da v6. Dentro de @layer base para que as utilities do Tailwind (classes) continuem vencendo. */
@@ -63,6 +63,27 @@ body {
   .sdg-link-nav:hover {
     background: rgba(247, 239, 226, 0.1);
     color: var(--creme);
+  }
+}
+
+/* Telas de toque: alvos com pelo menos 44px sem mudar o layout no computador */
+@media (pointer: coarse) {
+  .sdg-link-nav {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .sdg-alvo-toque {
+    display: inline-block;
+    padding: 12px 0;
+    margin: -12px 0;
+  }
+}
+
+/* Celulares bem estreitos (320px): o logo redondo já leva o nome */
+@media (max-width: 359px) {
+  .sdg-nav-marca {
+    display: none;
   }
 }
 
