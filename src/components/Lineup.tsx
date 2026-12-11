@@ -1,59 +1,226 @@
 import Image from "next/image";
-import { atracoes, evento } from "@/data/samba";
 
-const { destaque, lineup, convidado } = atracoes;
+// Seção #atracoes (template v6, linhas 582–616)
+const linhaBase = {
+  display: "flex",
+  alignItems: "baseline",
+  gap: 20,
+  padding: "18px 4px",
+  borderBottom: "1px solid rgba(247,239,226,.14)",
+};
+const numero = { fontWeight: 700, fontSize: 13, color: "rgba(247,239,226,.5)" };
+const nomeGrande = {
+  fontFamily: "var(--font-big),sans-serif",
+  fontWeight: 900,
+  fontSize: "clamp(40px,5.4vw,80px)",
+  lineHeight: 0.95,
+  textTransform: "uppercase" as const,
+};
+const chipLink = {
+  fontWeight: 700,
+  fontSize: 14,
+  color: "#F7EFE2",
+  border: "1px solid rgba(247,239,226,.25)",
+  borderRadius: 999,
+  padding: "12px 18px",
+};
+const hoverCor = "text-[#F7EFE2] hover:text-[#E39A3B]";
 
 export default function Lineup() {
   return (
-    <section id="atracoes" aria-labelledby="atracoes-titulo" className="relative overflow-hidden bg-marrom py-20 md:py-28">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <p className="font-sans text-xs uppercase tracking-[0.25em] text-dourado">{evento.dataNumerica}</p>
-        <h2 id="atracoes-titulo" className="mt-3 font-display text-5xl uppercase text-creme md:text-6xl">
-          Atrações — {evento.dataNumerica}
-        </h2>
-
-        <article className="mt-12 flex flex-col gap-8 rounded-[2rem] border border-caramelo/50 bg-escuro/60 p-8 md:flex-row md:items-center md:p-12">
-          <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-full border-2 border-dourado bg-escuro md:h-44 md:w-44">
-            <Image src={destaque.logo} alt={`Logo do ${destaque.nome}`} fill sizes="(min-width: 768px) 176px, 128px" className="object-contain p-4" />
+    <section id="atracoes" style={{ padding: "clamp(64px,10vw,140px) clamp(18px,4vw,56px)", background: "#2B1608" }}>
+      <div style={{ maxWidth: 1320, margin: "0 auto", display: "flex", flexDirection: "column", gap: "clamp(28px,4vw,48px)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: ".18em",
+              color: "#E39A3B",
+            }}
+          >
+            <span style={{ width: 28, height: 1, background: "#E39A3B" }} />
+            LINE-UP · 13.12
           </div>
-          <div className="flex-1">
-            <p className="font-sans text-xs uppercase tracking-widest text-dourado">Destaque</p>
-            <h3 className="mt-2 font-display text-4xl uppercase leading-none text-creme md:text-6xl">{destaque.nome}</h3>
-            <p className="mt-2 text-sm text-creme/70">
-              {destaque.handle} · {destaque.seguidores}
+          <h2
+            style={{
+              margin: 0,
+              fontFamily: "var(--font-big),sans-serif",
+              fontWeight: 900,
+              fontSize: "clamp(52px,8vw,120px)",
+              lineHeight: 0.85,
+              textTransform: "uppercase",
+            }}
+          >
+            Quem chega
+            <br />
+            <span
+              style={{
+                fontFamily: "var(--font-instrument),serif",
+                fontStyle: "italic",
+                fontWeight: 400,
+                textTransform: "none",
+                color: "#E39A3B",
+              }}
+            >
+              na roda
+            </span>
+          </h2>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,380px),1fr))",
+            gap: "clamp(20px,3vw,36px)",
+            alignItems: "center",
+          }}
+        >
+          <div
+            style={{
+              position: "relative",
+              borderRadius: 28,
+              overflow: "hidden",
+              border: "1px solid rgba(247,239,226,.14)",
+              aspectRatio: "3 / 4",
+              maxHeight: 640,
+            }}
+          >
+            <Image
+              src="/assets/tem-fuzue-poster.png"
+              alt="Grupo Tem Fuzuê — gravação do audiovisual"
+              fill
+              sizes="(min-width: 768px) 40vw, 90vw"
+              style={{ objectFit: "cover" }}
+            />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <Image src="/assets/logo-tem-fuzue.png" alt="Logo Grupo Tem Fuzuê" width={72} height={72} style={{ width: 72, height: 72, borderRadius: "50%" }} />
+              <span
+                style={{
+                  fontWeight: 800,
+                  fontSize: 11,
+                  letterSpacing: ".12em",
+                  padding: "7px 12px",
+                  borderRadius: 999,
+                  background: "#E5195E",
+                  color: "#FFFFFF",
+                }}
+              >
+                ● GRAVAÇÃO AUDIOVISUAL
+              </span>
+            </div>
+            <div
+              style={{
+                fontFamily: "var(--font-big),sans-serif",
+                fontWeight: 900,
+                fontSize: "clamp(56px,8vw,120px)",
+                lineHeight: 0.85,
+                textTransform: "uppercase",
+              }}
+            >
+              Grupo Tem Fuzuê
+            </div>
+            <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,20px)", lineHeight: 1.55, color: "rgba(247,239,226,.85)", maxWidth: 520 }}>
+              Gravação do audiovisual especial em homenagem ao{" "}
+              <span style={{ fontFamily: "var(--font-instrument),serif", fontStyle: "italic", fontSize: "1.35em", color: "#E39A3B" }}>
+                Grupo Sensação
+              </span>{" "}
+              — ao vivo, com a família Samba da Gente cantando junto.
             </p>
-            <p className="mt-5 max-w-xl font-serif text-xl italic leading-snug text-creme/90 md:text-2xl">{destaque.texto}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a
-                href={destaque.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-12 items-center rounded-full border border-creme/30 px-6 font-semibold text-creme transition hover:border-dourado hover:text-dourado"
-              >
-                Instagram
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <a href="https://www.instagram.com/temfuzueoficial/" target="_blank" rel="noopener noreferrer" style={chipLink}>
+                @temfuzueoficial · 12,7 mil
               </a>
-              <a
-                href={destaque.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-12 items-center rounded-full bg-dourado px-6 font-semibold text-escuro transition hover:brightness-110"
-              >
-                WhatsApp
+              <a href="https://wa.link/fp5tlz" target="_blank" rel="noopener noreferrer" style={chipLink}>
+                Contato do grupo
               </a>
             </div>
           </div>
-        </article>
+        </div>
 
-        <div className="mt-12">
-          <h3 className="font-sans text-xs uppercase tracking-[0.25em] text-creme/60">Line-up</h3>
-          <ul className="mt-5 flex flex-wrap gap-3">
-            {lineup.map((nome) => (
-              <li key={nome} className="rounded-full border border-creme/20 px-5 py-2 font-display text-2xl uppercase tracking-wide text-creme md:text-3xl">
-                {nome}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 font-serif text-2xl italic text-dourado">Convidado especial: {convidado}</p>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))",
+            gap: "clamp(20px,3vw,36px)",
+            alignItems: "stretch",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", borderTop: "1px solid rgba(247,239,226,.14)" }}>
+            <div className={hoverCor} style={linhaBase}>
+              <span style={numero}>02</span>
+              <span style={nomeGrande}>Lukinha</span>
+            </div>
+            <div className={hoverCor} style={linhaBase}>
+              <span style={numero}>03</span>
+              <span style={nomeGrande}>Lê Lopes</span>
+            </div>
+            <div className={hoverCor} style={linhaBase}>
+              <span style={numero}>04</span>
+              <span style={nomeGrande}>Lucas Vaz</span>
+            </div>
+            <div className={hoverCor} style={{ ...linhaBase, flexWrap: "wrap", gap: "4px 20px" }}>
+              <span style={numero}>05</span>
+              <span style={nomeGrande}>DJ Xandão</span>
+              <span style={{ fontFamily: "var(--font-instrument),serif", fontStyle: "italic", fontSize: 24, color: "#E39A3B" }}>
+                nos intervalos
+              </span>
+            </div>
+          </div>
+
+          <div
+            style={{
+              position: "relative",
+              borderRadius: 24,
+              overflow: "hidden",
+              minHeight: 380,
+              border: "1px solid rgba(247,239,226,.14)",
+            }}
+          >
+            <Image
+              src="/assets/carrapicho.png"
+              alt="Convidado especial Carrapicho Rangel"
+              fill
+              sizes="(min-width: 768px) 40vw, 90vw"
+              style={{ objectFit: "cover" }}
+            />
+            <div
+              aria-hidden="true"
+              style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(26,14,6,0) 40%,rgba(26,14,6,.92) 100%)" }}
+            />
+            <div style={{ position: "absolute", left: 20, right: 20, bottom: 20, display: "flex", flexDirection: "column", gap: 8 }}>
+              <span
+                style={{
+                  alignSelf: "flex-start",
+                  fontWeight: 800,
+                  fontSize: 11,
+                  letterSpacing: ".12em",
+                  padding: "7px 12px",
+                  borderRadius: 999,
+                  background: "#E39A3B",
+                  color: "#1A0E06",
+                }}
+              >
+                CONVIDADO ESPECIAL
+              </span>
+              <span
+                style={{
+                  fontFamily: "var(--font-big),sans-serif",
+                  fontWeight: 900,
+                  fontSize: "clamp(40px,4.6vw,64px)",
+                  lineHeight: 0.9,
+                  textTransform: "uppercase",
+                }}
+              >
+                Carrapicho Rangel
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>

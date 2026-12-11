@@ -49,8 +49,8 @@ export const marquee = [
 ];
 
 export const organizadores = [
-  { nome: "Matheus Sousa", foto: "/fotos/matheus-sousa.png", whatsapp: links.whatsMatheus },
-  { nome: "Pedro Gomes", foto: "/fotos/pedro-gomes.png", whatsapp: links.whatsPedro },
+  { nome: "Matheus Sousa", foto: "/fotos/matheus.webp", whatsapp: links.whatsMatheus },
+  { nome: "Pedro Gomes", foto: "/fotos/pedro.webp", whatsapp: links.whatsPedro },
 ];
 
 export const ingressos = {

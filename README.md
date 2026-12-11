@@ -19,13 +19,15 @@ Edite **só** o arquivo `src/data/samba.ts`. Ele guarda data, horário, local, p
 
 Em `videos`, cole a URL do reel no campo `url` (ex.: `https://www.instagram.com/reel/ABC123/`). Com URL, o vídeo abre dentro do card ao clicar. Sem URL, o card leva ao perfil.
 
-## Adicionar fotos na galeria
+## Fotos
 
-1. Solte as fotos (jpg, png, heic, webp) em `public/galeria/_raw/`. Essa pasta não vai para o GitHub.
-2. Rode `npm run images`. As fotos são convertidas para `.webp` otimizado em `public/galeria/`.
-3. Faça commit e push. A galeria lê a pasta sozinha.
+O site segue o design aprovado (v6, em `cursor-kit/referencias/SITE-REFERENCIA-FINAL.html`). A galeria é um grid fixo de 7 fotos, definido em `src/components/Gallery.tsx`:
 
-Para separar a galeria por filtros, coloque no nome do arquivo `roda`, `galera`, `musicos`, `publico` ou `espaco` (ex.: `roda-01.webp`).
+- `public/assets/`: imagens da referência (logo, pôster do Tem Fuzuê, artes, fotos da roda).
+- `public/galeria-destaque/espaco.webp` e `publico.webp`: os dois blocos "espaço" e "público".
+- `public/fotos/matheus.webp` e `pedro.webp`: fotos dos organizadores (caminho em `src/data/samba.ts`).
+
+Para trocar uma foto, substitua o arquivo mantendo o mesmo nome. Para converter fotos grandes em `.webp` otimizado, solte-as em `public/galeria/_raw/` (essa pasta não vai para o GitHub) e rode `npm run images`: elas saem em `public/galeria/`.
 
 A logo é gerada por `node scripts/make-logo.mjs`.
 

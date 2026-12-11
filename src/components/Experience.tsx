@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import FinalScreen from "@/components/FinalScreen";
-import IntroGame from "@/components/IntroGame";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import IntroGame, { type IntroGameHandle } from "@/components/IntroGame";
+import Navbar from "@/components/Navbar";
 
 const CHAVE_VISTO = "sdg-intro-visto";
 
@@ -24,33 +24,52 @@ function marcarVisto(): void {
   }
 }
 
-// Intro obrigatória -> FinalScreen -> site (children). Children só aparecem depois da intro.
+// Intro (section#topo) -> tela final -> site (children).
+// A nav fica aqui: durante a intro tem o botão Pular; depois, os links completos.
+// Children ficam sempre no HTML (SEO), mas escondidos até a intro terminar.
 export default function Experience({ children }: { children: ReactNode }) {
   const [fase, setFase] = useState<Fase>("checando");
-  const [revisita, setRevisita] = useState(false);
+  const [visto, setVisto] = useState(false);
+  const [versao, setVersao] = useState(0);
+  const introRef = useRef<IntroGameHandle>(null);
 
   useEffect(() => {
     const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const visto = jaViu();
-    setRevisita(visto);
-    setFase(reduzir || visto ? "final" : "intro");
+    const jaVisto = jaViu();
+    setVisto(jaVisto);
+    setFase(reduzir || jaVisto ? "final" : "intro");
   }, []);
 
-  function concluir() {
+  // "Ver de novo" só aparece em quem volta ao site (visto no carregamento), não logo após a 1ª vez.
+  const concluir = useCallback(() => {
     marcarVisto();
-    window.scrollTo(0, 0);
     setFase("final");
-  }
+  }, []);
 
-  // As seções ficam sempre no HTML (SEO / sem JS), mas escondidas até a intro acabar.
+  const verDeNovo = useCallback(() => {
+    setVersao((v) => v + 1);
+    setFase("intro");
+  }, []);
+
   const pronto = fase === "final";
 
   return (
-    <>
-      {fase === "checando" && <div className="fixed inset-0 z-[100] bg-escuro" aria-hidden="true" />}
-      {fase === "intro" && <IntroGame onConcluir={concluir} />}
-      {pronto && <FinalScreen onVerDeNovo={revisita ? () => setFase("intro") : undefined} />}
+    <div style={{ fontFamily: "var(--font-manrope), system-ui, sans-serif", color: "#F7EFE2", background: "#1A0E06" }}>
+      <Navbar concluido={pronto} onPular={() => introRef.current?.pular()} />
+
+      {fase === "checando" ? (
+        <div aria-hidden="true" className="fixed inset-0 z-[100] bg-escuro" />
+      ) : (
+        <IntroGame
+          key={versao}
+          ref={introRef}
+          comecarPronto={pronto}
+          onConcluir={concluir}
+          onVerDeNovo={visto ? verDeNovo : undefined}
+        />
+      )}
+
       <div hidden={!pronto}>{children}</div>
-    </>
+    </div>
   );
 }

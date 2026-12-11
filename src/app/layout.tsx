@@ -1,8 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Instrument_Serif, Manrope } from "next/font/google";
+import { Instrument_Serif, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"], display: "swap" });
+// Mesmo arquivo da referência v6 (Big Shoulders Display, variável 700–900).
+const big = localFont({
+  src: "./fonts/BigShouldersDisplay-latin.woff2",
+  variable: "--font-big",
+  weight: "700 900",
+  display: "swap",
+});
 const instrument = Instrument_Serif({
   variable: "--font-instrument",
   weight: "400",
@@ -29,7 +36,7 @@ export const viewport: Viewport = { themeColor: "#1A0E06" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${anton.variable} ${instrument.variable} ${manrope.variable} antialiased`}>
+      <body className={`${big.variable} ${instrument.variable} ${manrope.variable} antialiased`}>
         {children}
       </body>
     </html>

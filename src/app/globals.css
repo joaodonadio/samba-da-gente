@@ -18,7 +18,7 @@
   --color-creme: var(--creme);
   --color-pink: var(--pink);
   --color-azul: var(--azul);
-  --font-display: var(--font-anton), "Impact", sans-serif;
+  --font-display: var(--font-big), sans-serif;
   --font-serif: var(--font-instrument), Georgia, serif;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
 }
@@ -43,6 +43,67 @@ body {
 ::selection {
   background: var(--caramelo);
   color: var(--creme);
+}
+
+/* Estilos globais da v6. Dentro de @layer base para que as utilities do Tailwind (classes) continuem vencendo. */
+@layer base {
+  a {
+    color: var(--dourado);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--creme);
+  }
+
+  .sdg-link-nav {
+    transition: background-color 150ms;
+  }
+
+  .sdg-link-nav:hover {
+    background: rgba(247, 239, 226, 0.1);
+    color: var(--creme);
+  }
+}
+
+@keyframes sdg-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes sdg-bounce {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-16px) rotate(3deg); }
+}
+
+@keyframes sdg-word {
+  from { transform: translateY(60%); opacity: 0; filter: blur(8px); }
+  to { transform: translateY(0); opacity: 1; filter: blur(0); }
+}
+
+@keyframes sdg-pop {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes sdg-shake {
+  0%, 100% { transform: translateX(-10px) rotate(-12deg); }
+  50% { transform: translateX(10px) rotate(12deg); }
+}
+
+@keyframes sdg-nudgeL {
+  0%, 100% { transform: translateX(0); opacity: 0.4; }
+  50% { transform: translateX(-8px); opacity: 1; }
+}
+
+@keyframes sdg-nudgeR {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  50% { transform: translateX(8px); opacity: 0.4; }
+}
+
+@keyframes sdg-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
 }
 
 @media (prefers-reduced-motion: reduce) {

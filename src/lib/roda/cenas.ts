@@ -1,13 +1,25 @@
-// Legendas da intro, uma por quarto do progresso (0–25%, 25–50%, 50–75%, 75–100%).
+// Legendas e trilho lateral da intro (textos da v6). Índice = capítulo (0 a 5).
 export interface CenaTexto {
   n: string;
-  titulo: string;
-  texto: string;
+  label: string;
+  text: string;
 }
 
-export const cenasTexto: CenaTexto[] = [
-  { n: "01", titulo: "A CHEGADA", texto: "Domingo, 14h. Já dá pra ouvir o pandeiro lá de fora." },
-  { n: "02", titulo: "A RODA", texto: "A mesa no centro: cavaco, pandeiro, banjo e tantã. É assim desde 2022." },
-  { n: "03", titulo: "A GALERA", texto: "Todo mundo de branco, mão pro alto, cantando com o coração." },
-  { n: "04", titulo: "O MICROFONE", texto: "Chegou a sua vez. Pega o mic." },
+export const CENAS: CenaTexto[] = [
+  { n: "00", label: "Entrada", text: "" },
+  { n: "01", label: "A CHEGADA", text: "Domingo, 14h. Já dá pra ouvir o pandeiro lá de fora." },
+  { n: "02", label: "A RODA", text: "A mesa no centro: cavaco, pandeiro, banjo e tantã. É assim desde 2022." },
+  { n: "03", label: "A GALERA", text: "Todo mundo de branco, mão pro alto, cantando com o coração." },
+  { n: "04", label: "O MICROFONE", text: "Chegou a sua vez. Pega o mic." },
+  { n: "05", label: "O GRUPO", text: "" },
 ];
+
+// Trilho à direita (só em telas largas): item do capítulo atual fica em destaque.
+export function trilho(chap: number) {
+  return CENAS.slice(1).map((c, i) => ({
+    n: c.n,
+    label: c.label,
+    op: i + 1 === chap ? 1 : 0.4,
+    col: i + 1 === chap ? "#E39A3B" : "#F7EFE2",
+  }));
+}

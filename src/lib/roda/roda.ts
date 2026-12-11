@@ -1,135 +1,168 @@
-// Motor da roda: canvas, laço de animação, entrada por gestos/teclado e progresso da intro.
-import { criarCache, desenharCena, type EstadoCena, type Particula } from "./cena";
+// Motor da intro (porte da v6): estado da roda, controles (mouse, roda, toque, teclado, acelerômetro)
+// e laço de animação com limite de quadros, pausa fora da tela e plano B com setInterval.
+import type { MouseEvent as ReactMouseEvent } from "react";
+import { criarBrilho, criarFundo, criarHalo, criarNeon, criarVinheta, desenharCena, novoConfete, type Cena, type Fontes, type Quadro } from "./cena";
 import { criarBanda, criarPublico } from "./figuras";
 import { criarGeo } from "./geo";
 
-export type Modo = "intro" | "ambiente";
-export type Direcao = 1 | -1;
+export type Fase = "intro" | "playing" | "win";
 
-export interface InfoRoda {
-  barra: number; // 0..1 (progresso da intro)
-  cena: number; // índice 0..3 da legenda
-  comecou: boolean;
-  venceu: boolean;
+// Snapshot publicado para a interface (só quando algo visível muda).
+export interface EstadoRoda {
+  p: number; // progresso 0..1 (caminhada até o microfone)
+  chap: number; // capítulo 0..5
+  done: boolean;
+  isTouch: boolean;
+  wide: boolean; // largura > 1000 px
+  tall: boolean; // altura > 760 px
+  chips: boolean; // etiquetas flutuantes (telas >= 1180 px)
+  motionOn: boolean; // acelerômetro ativo
 }
 
 export interface OpcoesRoda {
-  modo: Modo;
   passos?: number;
-  aoMudar?: (info: InfoRoda) => void;
-  aoConcluir?: () => void;
+  comecarPronto?: boolean; // revisita / reduced motion: começa já no final
+  aoMudar: (estado: EstadoRoda) => void;
+  aoConcluir: () => void;
 }
 
 const PASSOS_PADRAO = 24;
 const LIMIAR_MOVIMENTO = 4.5;
 const INTERVALO_MOVIMENTO_MS = 150;
 const DICA_MS = 700;
-const TEMPO_APOS_MIC_MS = 2400;
-const CORES_CONFETE = ["#B8621B", "#F7EFE2", "#E39A3B", "#E5195E"];
-const FONTES_PADRAO = { serif: "Georgia, serif", sans: "system-ui, sans-serif" };
+const PRAZO_MS = 500;
 
-interface PermissaoMovimento {
-  requestPermission?: () => Promise<"granted" | "denied">;
+function capitulo(p: number): number {
+  return p < 0.14 ? 0 : p < 0.32 ? 1 : p < 0.5 ? 2 : p < 0.66 ? 3 : p < 0.82 ? 4 : 5;
 }
 
-// iOS exige permissão explícita (chamada dentro de um clique).
-export function precisaPermissaoMovimento(): boolean {
-  if (typeof DeviceMotionEvent === "undefined") return false;
-  const dm = DeviceMotionEvent as unknown as PermissaoMovimento;
-  return typeof dm.requestPermission === "function";
-}
-
-// Lê as famílias de fonte reais (next/font) pelas classes Tailwind, para usar no canvas.
-function resolverFontes(): { serif: string; sans: string } {
-  const ler = (classe: string, padrao: string): string => {
+// Famílias reais das fontes do next/font, resolvidas pelas variáveis CSS (canvas não lê var()).
+function resolverFontes(): Fontes {
+  const ler = (familia: string, padrao: string): string => {
     const el = document.createElement("span");
-    el.className = classe;
+    el.style.fontFamily = familia;
     el.style.position = "absolute";
     el.style.visibility = "hidden";
     document.body.appendChild(el);
-    const familia = getComputedStyle(el).fontFamily || padrao;
+    const resolvida = getComputedStyle(el).fontFamily || padrao;
     el.remove();
-    return familia;
+    return resolvida;
   };
-  return { serif: ler("font-serif", FONTES_PADRAO.serif), sans: ler("font-sans", FONTES_PADRAO.sans) };
+  return {
+    serif: ler("var(--font-instrument), Georgia, serif", "Georgia, serif"),
+    sans: ler("var(--font-manrope), system-ui, sans-serif", "system-ui, sans-serif"),
+  };
 }
 
+// Links externos: mesma lógica do template (abre em nova aba; sem janela, navega a aba atual).
+export function abrirExterno(e: ReactMouseEvent<HTMLAnchorElement>): void {
+  const href = e.currentTarget.getAttribute("href");
+  e.preventDefault();
+  if (!href) return;
+  let janela: Window | null = null;
+  try {
+    janela = window.open(href, "_blank", "noopener,noreferrer");
+  } catch {
+    janela = null;
+  }
+  if (!janela) {
+    try {
+      (window.top ?? window).location.href = href;
+    } catch {
+      window.location.href = href;
+    }
+  }
+}
+
+type PermissaoMovimento = { requestPermission?: () => Promise<string> };
+
 export class Roda {
-  private readonly modo: Modo;
+  private readonly opcoes: OpcoesRoda;
   private readonly passos: number;
-  private readonly aoMudar?: (info: InfoRoda) => void;
-  private readonly aoConcluir?: () => void;
 
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
-  private estado: EstadoCena | null = null;
-  private fontes = FONTES_PADRAO;
+  private hero: HTMLElement | null = null;
+  private cena: Cena | null = null;
+  private fontes: Fontes = { serif: "Georgia, serif", sans: "system-ui, sans-serif" };
+  private W = 0;
+  private H = 0;
+  private dpr = 1;
+  private chaveTam = "";
   private ro: ResizeObserver | null = null;
   private timerAjuste = 0;
-  private ultimoTam = "";
   private io: IntersectionObserver | null = null;
-  private visivel = true; // canvas dentro da tela (IntersectionObserver)
+  private visivel = true;
   private ultimoQuadro = -Infinity;
-  private rafId = 0;
+  private ultimaChecagem = 0;
+  private raf = 0;
   private intervalo = 0;
   private ultimoRaf = 0;
   private t0 = 0;
   private ultimo = 0;
+  private ativo = false;
 
-  // Progresso do caminhante
+  // Estado do caminhante (v6)
   private prog = 0; // passos dados / total
-  private disp = 0; // posição suavizada (0 = entrada, 1 = microfone)
-  private pS = 0; // progresso da cena (luz, zoom)
-  private comecou = false;
-  private ultimaDir: 0 | Direcao = 0;
+  private disp = 0; // posição suavizada
+  private pS = 0; // progresso da cena (zoom, luz, fase)
+  private p = 0;
+  private fase: Fase = "intro";
+  private started = false;
+  private skipped = false;
+  private done = false;
+  private lastDir = 0;
   private lean = 0;
   private leanS = 0;
   private cheer = 0;
-  private dicaAte = 0;
-  private venceuEm: number | null = null;
-  private concluido = false;
-  private ativo = false;
-  private ultimaChave = "";
-
-  // Entrada: pointer
+  private hintAt = -9999;
+  private lastStep = 0;
+  private grav = 0;
+  private wheelAt = 0;
+  private touchY: number | null = null;
   private mLast: number | null = null;
-  private mAt = 0;
-  private mDir: 0 | Direcao = 0;
+  private mDir = 0;
   private mAcc = 0;
-  private mDisparado = false;
-  // Entrada: roda do mouse e swipe vertical
-  private ultimoRoda = -Infinity;
-  private toqueY: number | null = null;
-  // Entrada: acelerômetro
-  private gravX = 0;
-  private movArmado = false;
-  private movAt = -Infinity;
-  private movOn = false;
+  private isTouch = false;
+  private wide = false;
+  private tall = false;
+  private motionOn = false;
+  private publicado: EstadoRoda | null = null;
 
   constructor(opcoes: OpcoesRoda) {
-    this.modo = opcoes.modo;
+    this.opcoes = opcoes;
     this.passos = Math.max(6, opcoes.passos ?? PASSOS_PADRAO);
-    this.aoMudar = opcoes.aoMudar;
-    this.aoConcluir = opcoes.aoConcluir;
   }
 
-  // Liga canvas, redimensionamento, entrada (só na intro) e laço de animação.
-  montar(canvas: HTMLCanvasElement): void {
+  // Liga canvas, redimensionamento, entradas e o laço de animação.
+  montar(canvas: HTMLCanvasElement, heroi: HTMLElement): void {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-    if (!this.ctx) return;
+    this.ctx = ctx;
+    this.hero = heroi;
+    this.ativo = true;
     this.fontes = resolverFontes();
+    this.isTouch = window.matchMedia("(pointer: coarse)").matches;
     this.t0 = performance.now();
     this.ultimo = this.t0;
     this.ultimoRaf = this.t0;
 
-    // Redimensionar: agrupa rajadas de eventos (100 ms) e ignora quando o tamanho nao muda.
+    this.ajustar();
+    // Fontes do next/font podem chegar depois: refaz o neon com a família certa.
+    void document.fonts?.ready.then(() => {
+      if (!this.ativo) return;
+      this.fontes = resolverFontes();
+      this.chaveTam = "";
+      this.ajustar();
+    });
+
+    // Redimensionar: agrupa rajadas de eventos (100 ms).
     this.ro = new ResizeObserver(() => {
       window.clearTimeout(this.timerAjuste);
       this.timerAjuste = window.setTimeout(() => this.ajustar(), 100);
     });
     this.ro.observe(canvas);
-    this.ajustar();
     if (typeof IntersectionObserver !== "undefined") {
       this.io = new IntersectionObserver((entradas) => {
         this.visivel = entradas.some((en) => en.isIntersecting);
@@ -137,72 +170,79 @@ export class Roda {
       this.io.observe(canvas);
     }
 
-    if (this.modo === "intro") {
-      this.ativo = true;
-      window.addEventListener("keydown", this.aoTecla);
-      window.addEventListener("pointermove", this.aoPonteiro);
-      window.addEventListener("wheel", this.aoRoda, { passive: false });
-      window.addEventListener("touchmove", this.aoToque, { passive: false });
-      window.addEventListener("touchend", this.aoFimToque);
-      if (!precisaPermissaoMovimento()) void this.pedirMovimento();
-    }
+    window.addEventListener("keydown", this.aoTecla);
+    heroi.addEventListener("pointermove", this.aoPonteiro);
+    window.addEventListener("wheel", this.aoRoda, { passive: false });
+    window.addEventListener("touchmove", this.aoToque, { passive: false });
+    window.addEventListener("touchend", this.aoFimToque);
+    window.scrollTo(0, 0);
 
-    this.rafId = requestAnimationFrame(this.laco);
-    // Plano B: se o rAF não disparar por ~500ms (aba em segundo plano, navegador travado), usa setInterval.
+    if (this.opcoes.comecarPronto) {
+      this.started = true;
+      this.prog = 1;
+      this.disp = 1;
+      this.skipped = true;
+      this.finalizar();
+    }
+    this.publicar();
+
+    this.raf = requestAnimationFrame(this.laco);
+    // Plano B: se o rAF parar por ~500 ms (aba em segundo plano, navegador travado), usa setInterval.
     this.intervalo = window.setInterval(() => {
       const agora = performance.now();
-      if (agora - this.ultimoRaf > 500) this.quadro(agora);
+      if (agora - this.ultimoRaf > PRAZO_MS) this.quadro(agora);
     }, 33);
-  }
-
-  // Pede permissão do acelerômetro (iOS) e liga o balanço. Chamar dentro de um clique.
-  async pedirMovimento(): Promise<boolean> {
-    if (typeof DeviceMotionEvent === "undefined") return false;
-    if (precisaPermissaoMovimento()) {
-      const dm = DeviceMotionEvent as unknown as PermissaoMovimento;
-      try {
-        const resposta = await dm.requestPermission?.();
-        if (resposta !== "granted") return false;
-      } catch {
-        return false;
-      }
-    }
-    window.removeEventListener("devicemotion", this.aoMovimento);
-    window.addEventListener("devicemotion", this.aoMovimento);
-    this.movOn = true;
-    return true;
-  }
-
-  get movimentoAtivo(): boolean {
-    return this.movOn;
-  }
-
-  // Pular: encerra a intro na hora.
-  pular(): void {
-    this.concluir();
   }
 
   destruir(): void {
     this.ativo = false;
-    cancelAnimationFrame(this.rafId);
+    cancelAnimationFrame(this.raf);
     window.clearInterval(this.intervalo);
+    window.clearTimeout(this.timerAjuste);
     this.ro?.disconnect();
     this.ro = null;
     this.io?.disconnect();
     this.io = null;
-    window.clearTimeout(this.timerAjuste);
     window.removeEventListener("keydown", this.aoTecla);
-    window.removeEventListener("pointermove", this.aoPonteiro);
+    this.hero?.removeEventListener("pointermove", this.aoPonteiro);
     window.removeEventListener("wheel", this.aoRoda);
     window.removeEventListener("touchmove", this.aoToque);
     window.removeEventListener("touchend", this.aoFimToque);
     window.removeEventListener("devicemotion", this.aoMovimento);
     this.canvas = null;
     this.ctx = null;
-    this.estado = null;
+    this.hero = null;
+    this.cena = null;
   }
 
-  // ---- Layout -------------------------------------------------------------
+  // Pular: encerra a intro e rola até as seções.
+  pular(): void {
+    this.started = true;
+    this.prog = 1;
+    this.disp = 1;
+    this.skipped = true;
+    this.finalizar();
+    window.setTimeout(() => {
+      const el = document.getElementById("proxima");
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" });
+    }, 50);
+  }
+
+  // Balanço no celular: pede permissão do acelerômetro (iOS exige clique) e liga o devicemotion.
+  async iniciarMovimento(): Promise<void> {
+    try {
+      const dm = typeof DeviceMotionEvent !== "undefined" ? (DeviceMotionEvent as unknown as PermissaoMovimento) : null;
+      if (dm && typeof dm.requestPermission === "function") await dm.requestPermission();
+    } catch {
+      // Sem permissão: o botão some mesmo assim, como no template.
+    }
+    window.removeEventListener("devicemotion", this.aoMovimento);
+    window.addEventListener("devicemotion", this.aoMovimento);
+    this.motionOn = true;
+    this.publicar();
+  }
+
+  // ---- Layout -----------------------------------------------------------------
 
   private ajustar(): void {
     const cv = this.canvas;
@@ -211,248 +251,234 @@ export class Roda {
     if (!r.width || !r.height) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const chave = `${r.width}x${r.height}x${dpr}`;
-    if (chave === this.ultimoTam && this.estado) return;
-    this.ultimoTam = chave;
+    if (chave === this.chaveTam) return;
+    this.chaveTam = chave;
     cv.width = Math.round(r.width * dpr);
     cv.height = Math.round(r.height * dpr);
-    const geo = criarGeo(r.width, r.height);
-    const anterior = this.estado;
-    this.estado = {
-      geo,
+    this.W = r.width;
+    this.H = r.height;
+    this.dpr = dpr;
+    this.wide = r.width > 1000;
+    this.tall = r.height > 760;
+
+    const G = criarGeo(r.width, r.height);
+    const neon = criarNeon(G, dpr, this.fontes.serif);
+    const anterior = this.cena;
+    this.cena = {
+      geo: G,
       dpr,
-      t: 0,
-      dt: 0,
-      progresso: this.pS,
-      caminhante: {
-        mostrar: this.modo === "intro",
-        balao: this.comecou,
-        disp: this.disp,
-        lean: this.leanS,
-        cheer: this.cheer,
-        venceu: this.venceuEm !== null,
-        dica: false,
-      },
-      publico: criarPublico(geo),
+      fontes: this.fontes,
+      pessoas: criarPublico(G),
       banda: criarBanda(),
       confete: anterior?.confete ?? [],
       notas: anterior?.notas ?? [],
-      fontes: this.fontes,
-      cache: criarCache(geo, dpr, this.fontes),
+      fundo: criarFundo(G),
+      vinheta: criarVinheta(G),
+      neon: neon.cv,
+      neonAltura: neon.altura,
+      brilho: anterior?.brilho ?? criarBrilho(),
+      halo: anterior?.halo ?? criarHalo(),
     };
+    this.publicar();
   }
 
-  // ---- Laço ---------------------------------------------------------------
+  // Avisa a interface só quando algo visível muda (progresso com folga de 0,008, capítulo, flags).
+  private publicar(): void {
+    const estado: EstadoRoda = {
+      p: this.p,
+      chap: capitulo(this.p),
+      done: this.done,
+      isTouch: this.isTouch,
+      wide: this.wide,
+      tall: this.tall,
+      chips: this.wide && this.tall && this.W >= 1180,
+      motionOn: this.motionOn,
+    };
+    const a = this.publicado;
+    const mudou =
+      !a ||
+      a.done !== estado.done ||
+      a.isTouch !== estado.isTouch ||
+      a.wide !== estado.wide ||
+      a.tall !== estado.tall ||
+      a.chips !== estado.chips ||
+      a.motionOn !== estado.motionOn ||
+      a.chap !== estado.chap ||
+      Math.abs(a.p - estado.p) > 0.008;
+    if (!mudou) return;
+    this.publicado = estado;
+    this.opcoes.aoMudar(estado);
+  }
+
+  // ---- Laço ---------------------------------------------------------------------
 
   private laco = (): void => {
-    this.rafId = requestAnimationFrame(this.laco);
+    this.raf = requestAnimationFrame(this.laco);
     this.ultimoRaf = performance.now();
     this.quadro(this.ultimoRaf);
   };
 
-  // Quadros por segundo: 30 na intro (depois do primeiro passo), 20 parado e no ambiente.
-  private fpsAlvo(): number {
-    if (this.modo === "ambiente") return 20;
-    return this.comecou ? 30 : 20;
+  // Quadros por segundo: 30 na intro depois do primeiro passo; 20 antes dele e no estado final.
+  private quadro(agora: number): void {
+    if (!this.ctx || !this.cena) return;
+    if (!this.visivel || document.hidden) return;
+    const fps = this.done ? 20 : this.started ? 30 : 20;
+    if (agora - this.ultimoQuadro < 1000 / fps - 4) return;
+    this.ultimoQuadro = agora;
+    this.tick(agora);
   }
 
-  private quadro(agora: number): void {
-    const e = this.estado;
-    if (!e || !this.ctx) return;
-    // Pausa com a aba oculta ou com o canvas fora da tela.
-    if (!this.visivel || document.hidden) return;
-    if (agora - this.ultimoQuadro < 1000 / this.fpsAlvo() - 4) return;
-    this.ultimoQuadro = agora;
+  private tick(agora: number): void {
+    const cv = this.canvas;
+    const cena = this.cena;
+    if (!cv || !cena || !this.ctx) return;
+    // Checagem de tamanho a cada 500 ms (cobre mudanças que o ResizeObserver não pegou).
+    if (agora - this.ultimaChecagem > PRAZO_MS) {
+      this.ultimaChecagem = agora;
+      const r = cv.getBoundingClientRect();
+      if (r.width && (Math.abs(r.width - this.W) > 1 || Math.abs(r.height - this.H) > 1)) this.ajustar();
+    }
+    if (!this.W || !this.H || !cv.width || !this.cena) return;
+
     const dt = Math.min(0.05, (agora - this.ultimo) / 1000);
     this.ultimo = agora;
-    e.t = (agora - this.t0) / 1000;
-    e.dt = dt;
-    if (this.modo === "intro") {
-      this.atualizar(e, agora, dt);
-    } else {
-      // Ambiente (tela final): luzes acesas, sem zoom e sem o caminhante.
-      e.progresso = 0.35;
-      e.caminhante = { ...e.caminhante, mostrar: false, balao: false, dica: false };
-    }
-    desenharCena(this.ctx, e);
-    this.avisar();
-  }
+    const t = (agora - this.t0) / 1000;
 
-  private atualizar(e: EstadoCena, agora: number, dt: number): void {
     this.disp += (this.prog - this.disp) * Math.min(1, dt * 4);
-    const chegou = this.prog >= 1 && this.disp > 0.97;
-    if (chegou && this.venceuEm === null) {
-      this.venceuEm = agora;
-      this.explodirConfete(e);
-    }
-
-    const alvo = !this.comecou ? 0 : this.venceuEm !== null ? 1 : 0.14 + 0.66 * this.disp;
+    const alvo = this.skipped ? 1 : !this.started ? 0 : this.prog >= 1 && this.disp > 0.97 ? 1 : 0.14 + 0.66 * this.disp;
     this.pS += (alvo - this.pS) * Math.min(1, dt * (alvo === 1 ? 1.6 : 5));
-    e.progresso = this.pS;
+    const p = this.pS;
+    this.p = p;
+    const fase: Fase = p < 0.14 ? "intro" : p < 0.8 ? "playing" : "win";
+    if (fase === "win" && this.fase !== "win" && !this.skipped) this.comemorar();
+    this.fase = fase;
+    if (p > 0.9 && !this.done) this.finalizar();
 
     this.lean *= Math.pow(0.15, dt);
     this.leanS += (this.lean - this.leanS) * Math.min(1, dt * 12);
     this.cheer *= Math.pow(0.15, dt);
+    this.publicar();
 
-    e.caminhante = {
-      mostrar: true,
-      balao: this.comecou,
+    const quadro: Quadro = {
+      t,
+      dt,
+      p,
       disp: this.disp,
-      lean: this.leanS,
+      leanS: this.leanS,
       cheer: this.cheer,
-      venceu: this.venceuEm !== null,
-      dica: agora < this.dicaAte,
+      fase,
+      dica: agora - this.hintAt < DICA_MS,
     };
-
-    if (this.venceuEm !== null && agora - this.venceuEm > TEMPO_APOS_MIC_MS) this.concluir();
+    desenharCena(this.ctx, cena, quadro);
   }
 
-  private explodirConfete(e: EstadoCena): void {
-    const G = e.geo;
-    for (let i = 0; i < 160; i++) {
-      const q: Particula = {
-        x: Math.random() * G.W,
-        y: -20 - Math.random() * G.H * 0.6,
-        vx: (Math.random() - 0.5) * 60,
-        vy: 80 + Math.random() * 120,
-        r: Math.random() * 6,
-        vr: (Math.random() - 0.5) * 8,
-        cor: CORES_CONFETE[i % CORES_CONFETE.length],
-        w: 5 + Math.random() * 6,
-      };
-      e.confete.push(q);
-    }
+  private comemorar(): void {
+    if (!this.cena) return;
+    this.cena.confete.push(...novoConfete(this.W, this.H));
   }
 
-  // Avisa a interface só quando algo visível muda (barra, legenda, início, vitória).
-  private avisar(): void {
-    if (!this.aoMudar) return;
-    const barra = this.venceuEm !== null ? 1 : Math.min(1, Math.max(0, this.disp));
-    const cena = barra < 0.25 ? 0 : barra < 0.5 ? 1 : barra < 0.75 ? 2 : 3;
-    const venceu = this.venceuEm !== null;
-    const chave = `${Math.round(barra * 200)}|${cena}|${this.comecou}|${venceu}`;
-    if (chave === this.ultimaChave) return;
-    this.ultimaChave = chave;
-    this.aoMudar({ barra, cena, comecou: this.comecou, venceu });
+  private finalizar(): void {
+    if (this.done) return;
+    this.done = true;
+    this.publicar();
+    this.opcoes.aoConcluir();
   }
 
-  private concluir(): void {
-    if (this.concluido) return;
-    this.concluido = true;
-    this.ativo = false;
-    this.aoConcluir?.();
-  }
+  // ---- Passos -------------------------------------------------------------------
 
-  // ---- Passos -------------------------------------------------------------
+  private storyAtiva(): boolean {
+    return !this.done && this.fase !== "win";
+  }
 
   // Troca de direção = 1 passo. Repetir o mesmo lado mostra o balão "PRO OUTRO LADO!".
-  // `alterna` (roda do mouse, swipe vertical): cada evento vira um passo do lado oposto.
-  private passo(d: Direcao, alterna = false): void {
-    if (!this.ativo || this.concluido || this.venceuEm !== null) return;
-    const dir: Direcao = alterna ? (this.ultimaDir === 1 ? -1 : 1) : d;
-    if (dir === this.ultimaDir) {
-      this.dicaAte = performance.now() + DICA_MS;
+  private passo(d: number, motion = false): void {
+    if (!this.storyAtiva()) return;
+    const agora = performance.now();
+    if (d === this.lastDir) {
+      if (!motion) this.hintAt = agora;
       return;
     }
-    this.ultimaDir = dir;
-    this.lean = dir;
+    this.lastDir = d;
+    this.lean = d;
+    this.lastStep = agora;
     this.cheer = 1;
-    this.comecou = true;
+    this.started = true;
     this.prog = Math.min(1, this.prog + 1 / this.passos);
   }
 
   private aoTecla = (ev: KeyboardEvent): void => {
-    if (ev.repeat) return;
     const k = ev.key.toLowerCase();
     if (k === "a" || k === "arrowleft") this.passo(-1);
     else if (k === "d" || k === "arrowright") this.passo(1);
   };
 
-  // Mouse/dedo pros lados: conta depois de ~3,5% da largura numa direção.
+  // Mouse/dedo pros lados: conta depois de ~3,5% da largura numa mesma direção.
   private aoPonteiro = (ev: PointerEvent): void => {
-    if (!this.ativo) return;
+    if (!this.storyAtiva()) return;
     const x = ev.clientX;
-    const agora = performance.now();
-    if (this.mLast === null) {
+    if (this.mLast == null) {
       this.mLast = x;
-      this.mAt = agora;
       return;
     }
     const dx = x - this.mLast;
     this.mLast = x;
-    if (!dx) return;
-    // Pausa longa = gesto novo (permite repetir o mesmo lado e ver a dica).
-    if (agora - this.mAt > 300) {
-      this.mAcc = 0;
-      this.mDisparado = false;
-    }
-    this.mAt = agora;
-    const d: Direcao = dx > 0 ? 1 : -1;
+    const d = Math.sign(dx);
+    if (!d) return;
     if (d !== this.mDir) {
       this.mDir = d;
       this.mAcc = 0;
-      this.mDisparado = false;
     }
-    if (this.mDisparado) return;
     this.mAcc += Math.abs(dx);
-    const W = this.estado?.geo.W ?? 0;
-    if (this.mAcc > Math.max(28, W * 0.035)) {
-      this.mDisparado = true;
+    if (this.mAcc > Math.max(28, this.W * 0.035)) {
+      this.mAcc = -1e9;
       this.passo(d);
     }
   };
 
   private aoRoda = (ev: WheelEvent): void => {
-    if (!this.ativo) return;
+    if (!this.storyAtiva()) return;
     ev.preventDefault();
     const agora = performance.now();
-    if (agora - this.ultimoRoda < 90) return;
-    this.ultimoRoda = agora;
-    this.passo(1, true);
+    if (agora - this.wheelAt < 90) return;
+    this.wheelAt = agora;
+    this.passo(this.lastDir ? -this.lastDir : 1);
   };
 
   private aoToque = (ev: TouchEvent): void => {
-    if (!this.ativo) return;
+    if (!this.storyAtiva()) return;
     ev.preventDefault();
     const toque = ev.touches[0];
     if (!toque) return;
-    if (this.toqueY === null) {
-      this.toqueY = toque.clientY;
+    if (this.touchY == null) {
+      this.touchY = toque.clientY;
       return;
     }
-    if (Math.abs(toque.clientY - this.toqueY) > 26) {
-      this.toqueY = toque.clientY;
-      this.passo(1, true);
+    if (Math.abs(toque.clientY - this.touchY) > 26) {
+      this.touchY = toque.clientY;
+      this.passo(this.lastDir ? -this.lastDir : 1);
     }
   };
 
   private aoFimToque = (): void => {
-    this.toqueY = null;
+    this.touchY = null;
   };
 
-  // Acelerômetro: borda de subida do limiar no eixo X, com intervalo mínimo entre passos.
+  // Acelerômetro: passo quando a aceleração lateral passa do limiar, com intervalo mínimo.
   private aoMovimento = (ev: DeviceMotionEvent): void => {
-    if (!this.ativo) return;
-    let x: number | null = null;
+    if (!this.storyAtiva()) return;
+    let x: number;
     const linear = ev.acceleration;
     if (linear && linear.x != null) {
       x = linear.x;
     } else {
       const comGravidade = ev.accelerationIncludingGravity;
-      if (comGravidade && comGravidade.x != null) {
-        // Passa-alta simples para tirar a gravidade quando só há aceleração com ela.
-        this.gravX = this.gravX * 0.85 + comGravidade.x * 0.15;
-        x = comGravidade.x - this.gravX;
-      }
+      if (!comGravidade || comGravidade.x == null) return;
+      this.grav = this.grav * 0.85 + comGravidade.x * 0.15;
+      x = comGravidade.x - this.grav;
     }
-    if (x === null) return;
-    const forte = Math.abs(x) > LIMIAR_MOVIMENTO;
-    if (forte && !this.movArmado) {
+    if (Math.abs(x) > LIMIAR_MOVIMENTO) {
       const agora = performance.now();
-      if (agora - this.movAt > INTERVALO_MOVIMENTO_MS) {
-        this.movAt = agora;
-        this.passo(x > 0 ? 1 : -1);
-      }
+      if (agora - this.lastStep > INTERVALO_MOVIMENTO_MS) this.passo(Math.sign(x), true);
     }
-    this.movArmado = forte;
   };
 }
