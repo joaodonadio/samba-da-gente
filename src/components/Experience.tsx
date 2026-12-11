@@ -4,47 +4,23 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import IntroGame, { type IntroGameHandle } from "@/components/IntroGame";
 import Navbar from "@/components/Navbar";
 
-const CHAVE_VISTO = "sdg-intro-visto";
-
-type Fase = "checando" | "intro" | "final";
-
-function jaViu(): boolean {
-  try {
-    return sessionStorage.getItem(CHAVE_VISTO) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function marcarVisto(): void {
-  try {
-    sessionStorage.setItem(CHAVE_VISTO, "1");
-  } catch {
-    // Modo privado sem storage: só não lembra da visita.
-  }
-}
+type Fase = "intro" | "final";
 
 // Intro (section#topo) -> tela final -> site (children).
+// A intro aparece em toda visita (inclusive ao recarregar) e só anda quando a pessoa entra na roda.
 // A nav fica aqui: durante a intro tem o botão Pular; depois, os links completos.
 // Children ficam sempre no HTML (SEO), mas escondidos até a intro terminar.
 export default function Experience({ children }: { children: ReactNode }) {
-  const [fase, setFase] = useState<Fase>("checando");
-  const [visto, setVisto] = useState(false);
+  const [fase, setFase] = useState<Fase>("intro");
   const [versao, setVersao] = useState(0);
   const introRef = useRef<IntroGameHandle>(null);
 
+  // Ao recarregar, o navegador não devolve a página rolada no meio: sempre começa na intro.
   useEffect(() => {
-    const jaVisto = jaViu();
-    setVisto(jaVisto);
-    // A intro só se mexe quando a pessoa mexe, então vale também com "reduzir movimento".
-    setFase(jaVisto ? "final" : "intro");
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   }, []);
 
-  // "Ver de novo" só aparece em quem volta ao site (visto no carregamento), não logo após a 1ª vez.
-  const concluir = useCallback(() => {
-    marcarVisto();
-    setFase("final");
-  }, []);
+  const concluir = useCallback(() => setFase("final"), []);
 
   const verDeNovo = useCallback(() => {
     setVersao((v) => v + 1);
@@ -57,17 +33,7 @@ export default function Experience({ children }: { children: ReactNode }) {
     <div style={{ fontFamily: "var(--font-manrope), system-ui, sans-serif", color: "#F7EFE2", background: "#1A0E06" }}>
       <Navbar concluido={pronto} onPular={() => introRef.current?.pular()} />
 
-      {fase === "checando" ? (
-        <div aria-hidden="true" className="fixed inset-0 z-[100] bg-escuro" />
-      ) : (
-        <IntroGame
-          key={versao}
-          ref={introRef}
-          comecarPronto={pronto}
-          onConcluir={concluir}
-          onVerDeNovo={visto ? verDeNovo : undefined}
-        />
-      )}
+      <IntroGame key={versao} ref={introRef} comecarPronto={pronto} onConcluir={concluir} onVerDeNovo={verDeNovo} />
 
       <div hidden={!pronto}>{children}</div>
     </div>

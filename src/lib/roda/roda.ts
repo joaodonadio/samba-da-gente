@@ -18,6 +18,7 @@ export interface EstadoRoda {
   tall: boolean; // altura > 760 px
   chips: boolean; // etiquetas flutuantes (telas >= 1180 px)
   motionOn: boolean; // acelerômetro ativo
+  armado: boolean; // a pessoa já clicou em "Entrar na roda" (ou apertou uma tecla); antes disso nada conta
   suporte: SuporteMovimento; // como o aparelho entrega o acelerômetro
 }
 
@@ -29,7 +30,7 @@ export interface OpcoesRoda {
 }
 
 const PASSOS_PADRAO = 24;
-const LIMIAR_MOVIMENTO = 4.5;
+const LIMIAR_MOVIMENTO = 6; // m/s²: chacoalhão de verdade, não tremida da mão
 const INTERVALO_MOVIMENTO_MS = 150;
 const AQUECIMENTO_MS = 300; // ignora o acelerômetro logo após ligar (evita passo falso)
 const PAUSA_MOUSE_MS = 350; // sem movimento por esse tempo, o balanço do mouse recomeça
@@ -122,6 +123,7 @@ export class Roda {
   private p = 0;
   private fase: Fase = "intro";
   private started = false;
+  private armado = false;
   private skipped = false;
   private done = false;
   private lastDir = 0;
@@ -195,11 +197,11 @@ export class Roda {
     window.addEventListener("touchmove", this.aoToque, { passive: false });
     window.scrollTo(0, 0);
 
-    // Android/Chrome não pede permissão: liga o acelerômetro sozinho. iOS espera o botão.
+    // O acelerômetro só liga quando a pessoa entra na roda (botão/tecla): nada de passo sozinho.
     this.suporte = suporteMovimento();
-    if (this.suporte === "automatico") this.ligarMovimento();
 
     if (this.opcoes.comecarPronto) {
+      this.armado = true;
       this.started = true;
       this.prog = 1;
       this.disp = 1;
@@ -250,7 +252,21 @@ export class Roda {
     }, 50);
   }
 
-  // Balanço no celular (iOS): pede permissão do acelerômetro no clique; liga só se "granted".
+  // "Entrar na roda": a partir daqui os passos contam, a roda acende e o acelerômetro liga
+  // (com permissão, se o navegador pedir). Chamado no clique/tecla, dentro do gesto da pessoa.
+  entrar(): void {
+    if (this.done) return;
+    if (!this.armado) {
+      this.armado = true;
+      this.started = true;
+      this.publicar();
+    }
+    if (this.motionOn || !this.isTouch) return;
+    if (this.suporte === "automatico") this.ligarMovimento();
+    else if (this.suporte === "permissao") void this.iniciarMovimento();
+  }
+
+  // Balanço no celular: pede permissão do acelerômetro no clique; liga só se "granted".
   async iniciarMovimento(): Promise<void> {
     const dm = typeof DeviceMotionEvent !== "undefined" ? (DeviceMotionEvent as unknown as PermissaoMovimento) : null;
     if (!dm || typeof dm.requestPermission !== "function") return;
@@ -325,11 +341,13 @@ export class Roda {
       chips: this.wide && this.tall && this.W >= 1180,
       motionOn: this.motionOn,
       suporte: this.suporte,
+      armado: this.armado,
     };
     const a = this.publicado;
     const mudou =
       !a ||
       a.done !== estado.done ||
+      a.armado !== estado.armado ||
       a.passos !== estado.passos ||
       a.isTouch !== estado.isTouch ||
       a.wide !== estado.wide ||
@@ -430,7 +448,7 @@ export class Roda {
 
   // Troca de direção = 1 passo. Repetir o mesmo lado mostra o balão "PRO OUTRO LADO!".
   private passo(d: number): void {
-    if (!this.storyAtiva()) return;
+    if (!this.armado || !this.storyAtiva()) return;
     const agora = performance.now();
     if (d === this.lastDir) {
       this.hintAt = agora;
@@ -446,15 +464,25 @@ export class Roda {
   }
 
   private aoTecla = (ev: KeyboardEvent): void => {
+    if (!this.storyAtiva()) return;
     const k = ev.key.toLowerCase();
-    if (k === "a" || k === "arrowleft") this.passo(-1);
-    else if (k === "d" || k === "arrowright") this.passo(1);
+    const lado = k === "a" || k === "arrowleft" ? -1 : k === "d" || k === "arrowright" ? 1 : 0;
+    if (lado) {
+      if (!this.armado) this.entrar();
+      this.passo(lado);
+      return;
+    }
+    // Enter/Espaço entram na roda (se o foco não estiver num botão/link, que já tratam sozinhos).
+    if (!this.armado && (k === "enter" || k === " ") && !(ev.target instanceof Element && ev.target.closest("button, a, input"))) {
+      ev.preventDefault();
+      this.entrar();
+    }
   };
 
   // Mouse pros lados: só conta um balanço deliberado (acúmulo de max(60 px, 8% da largura)
   // na mesma direção, sem pausa de 350 ms e com movimento mais horizontal que vertical).
   private aoPonteiro = (ev: PointerEvent): void => {
-    if (!this.storyAtiva()) return;
+    if (!this.armado || !this.storyAtiva()) return;
     if (ev.pointerType === "touch") return;
     // Sobre botão/link (ex.: Pular) não conta passo.
     if (ev.target instanceof Element && ev.target.closest("button, a")) {

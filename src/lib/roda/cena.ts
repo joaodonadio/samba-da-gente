@@ -205,7 +205,7 @@ export function desenharCena(c: CanvasRenderingContext2D, e: Cena, q: Quadro): v
   const zt = ease(cl((P - 0.48) / 0.34)), z = 1 + 0.65 * zt;
   const fx = W / 2, fy = H / 2 + (G.micY - 34 * u - H / 2) * zt;
   const lightOn = cl((P - 0.02) / 0.1);
-  const neonOn = P > 0.06 ? 1 : Math.random() < 0.04 ? 0.6 : 0.08;
+  const neonOn = P > 0.06 ? 1 : 0.08; // sem piscar aleatório antes de a pessoa entrar
   const cam = () => c.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - fx * z), dpr * (H / 2 - fy * z));
 
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -334,8 +334,8 @@ export function desenharCena(c: CanvasRenderingContext2D, e: Cena, q: Quadro): v
     }
     const s = G.sc(f.y);
     const pose: Pose = won && f.off > 3 ? "cheer" : "dance";
-    // A galera balança de leve parada e se anima a cada passo do jogador.
-    const cf = won ? 1 : 0.2 + 0.8 * energia;
+    // A galera só dança junto com o jogador (energia dos passos).
+    const cf = won ? 1 : energia; // galera parada até a pessoa sambar
     desenharPessoa(c, f.x, f.y, s, f, t, pose, undefined, Math.min(1.4, f.amp * ex) * cf, Math.min(1.3, f.arm * ex) * cf, cf);
   }
   if (!jogadorFeito) pinfo = desenharJogador(c, cx, py, ps, t, won, leanS, e.halo, energia, tDanca);

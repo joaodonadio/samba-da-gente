@@ -26,6 +26,7 @@ const ESTADO_INICIAL: EstadoRoda = {
   chips: false,
   motionOn: false,
   suporte: "nenhum",
+  armado: false,
 };
 
 const cl = (v: number) => Math.min(1, Math.max(0, v));
@@ -99,7 +100,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
 
   useImperativeHandle(ref, () => ({ pular: () => rodaRef.current?.pular() }), []);
 
-  const { p, passos, chap, done, isTouch, wide, chips, motionOn, suporte } = est;
+  const { p, passos, chap, done, isTouch, wide, chips, motionOn, suporte, armado } = est;
   const introOp = 1 - cl((p - 0.02) / 0.09);
   // Aviso de instrução: some só com 3 passos E 5 s (ou ao pular/terminar, ou ao chegar perto do fim).
   const avisoOp = !done && p < 0.8 && !(cincoSegundos && passos >= 3) ? 1 : 0;
@@ -117,14 +118,28 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
   // Legenda/trilho só aparecem depois que o aviso inicial some (não disputam a tela com ele).
   const capOp = cl((p - 0.12) / 0.04) * (1 - cl((p - 0.82) / 0.04)) * (avisoOp ? 0 : 1);
   const barra = Math.round(cl((p - 0.14) / 0.66) * 100);
-  // Botão só no iOS (precisa de permissão no clique); Android liga o sensor sozinho.
-  const askMotion = isTouch && !motionOn && suporte === "permissao";
+  // Depois de entrar: se o sensor ainda não ligou (permissão pendente/negada), oferece de novo.
+  const askMotion = armado && isTouch && !motionOn && suporte === "permissao";
   const cap = CENAS[chap];
   const rail = trilho(chap);
 
+  // Entrar na roda: só a partir daqui os passos contam (nada acontece sozinho ao abrir o site).
   const start = () => {
-    void rodaRef.current?.iniciarMovimento();
+    rodaRef.current?.entrar();
   };
+  const botaoPrincipal = {
+    cursor: "pointer",
+    fontFamily: "inherit",
+    fontWeight: 800,
+    fontSize: 17,
+    color: "#1A0E06",
+    background: "#E39A3B",
+    border: "none",
+    borderRadius: 999,
+    padding: "16px 30px",
+    minHeight: 52,
+    boxShadow: "0 8px 30px rgba(229,25,94,.35)",
+  } as const;
 
   return (
     <section
@@ -270,31 +285,27 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             >
               Cada balanço é um passo de samba. Atravesse a roda, chegue na frente e pegue o microfone.
             </p>
-            {askMotion && (
-              <button
-                type="button"
-                onClick={start}
-                style={{
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                  fontWeight: 800,
-                  fontSize: 16,
-                  color: "#1A0E06",
-                  background: "#E39A3B",
-                  border: "none",
-                  borderRadius: 999,
-                  padding: "15px 24px",
-                }}
-              >
-                Toque para ativar o balanço
+            {!armado ? (
+              <button type="button" onClick={start} style={botaoPrincipal}>
+                Entrar na roda
               </button>
+            ) : (
+              askMotion && (
+                <button type="button" onClick={start} style={botaoPrincipal}>
+                  Toque para ativar o balanço
+                </button>
+              )
             )}
-            <span style={{ fontWeight: 600, fontSize: 13, color: "rgba(247,239,226,.55)" }}>
+            <span style={{ fontWeight: 600, fontSize: 13, color: "rgba(247,239,226,.6)" }}>
               {isTouch
-                ? suporte === "nenhum"
-                  ? "Toque em Pular para entrar"
-                  : ""
-                : "ou use ← → / A D no teclado"}
+                ? armado && suporte === "nenhum"
+                  ? "Sem sensor de movimento aqui: toque em Pular para entrar"
+                  : armado
+                    ? "Balance o celular de um lado pro outro"
+                    : "Toque no botão e depois balance o celular"
+                : armado
+                  ? "ou use ← → / A D no teclado"
+                  : "ou aperte ← → / A D no teclado"}
             </span>
           </div>
         </div>

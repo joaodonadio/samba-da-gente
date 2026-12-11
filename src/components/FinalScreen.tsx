@@ -148,7 +148,8 @@ export default function FinalScreen({ opacidade, interativo, onVerDeNovo }: Fina
             fontWeight: 600,
             textDecoration: "underline",
             textUnderlineOffset: 4,
-            padding: "8px 12px",
+            padding: "12px 16px",
+            minHeight: 44,
           }}
         >
           Ver de novo
