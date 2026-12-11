@@ -129,6 +129,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
   return (
     <section
       id="topo"
+      aria-label="Abertura: entre na roda"
       ref={heroRef}
       style={{ position: "relative", height: "100svh", minHeight: 560, background: "#1A0E06" }}
     >
@@ -147,6 +148,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
       >
         <canvas
           ref={canvasRef}
+          aria-hidden="true"
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" }}
         />
 

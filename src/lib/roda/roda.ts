@@ -128,6 +128,8 @@ export class Roda {
   private lean = 0;
   private leanS = 0;
   private cheer = 0;
+  private energia = 0; // 1 a cada passo, cai sozinha: sem passo, o jogador fica parado
+  private tDanca = 0; // relógio da dança do jogador (só anda com energia)
   private hintAt = -9999;
   private lastStep = 0;
   private grav = 0;
@@ -388,6 +390,9 @@ export class Roda {
     this.lean *= Math.pow(0.15, dt);
     this.leanS += (this.lean - this.leanS) * Math.min(1, dt * 12);
     this.cheer *= Math.pow(0.15, dt);
+    this.energia *= Math.pow(0.3, dt);
+    const ene = this.done || this.skipped || fase === "win" ? 1 : Math.min(1, this.energia);
+    this.tDanca += dt * ene;
     this.publicar();
 
     const quadro: Quadro = {
@@ -397,6 +402,8 @@ export class Roda {
       disp: this.disp,
       leanS: this.leanS,
       cheer: this.cheer,
+      energia: ene,
+      tDanca: this.tDanca,
       fase,
       dica: agora - this.hintAt < DICA_MS,
     };
@@ -433,6 +440,7 @@ export class Roda {
     this.lean = d;
     this.lastStep = agora;
     this.cheer = 1;
+    this.energia = 1;
     this.started = true;
     this.prog = Math.min(1, this.prog + 1 / this.passos);
   }

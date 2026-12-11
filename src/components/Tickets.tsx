@@ -130,6 +130,7 @@ export default function Tickets() {
               <Image
                 src={foto1.foto}
                 alt="Matheus Sousa"
+                quality={90}
                 width={104}
                 height={104}
                 style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", border: "2px solid #E39A3B" }}
@@ -164,6 +165,7 @@ export default function Tickets() {
               <Image
                 src={foto2.foto}
                 alt="Pedro Gomes"
+                quality={90}
                 width={104}
                 height={104}
                 style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", border: "2px solid #E39A3B" }}

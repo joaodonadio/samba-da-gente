@@ -1,6 +1,6 @@
 ﻿// Gera as imagens nítidas usadas no site.
 // Fotos: originais do Drive (pasta de fotos completas, fora do repositório) -> public/fotos-hd/*.webp
-// Artes (só existem em baixa resolução, recortadas do Instagram) -> ampliadas 3x com lanczos + nitidez -> public/assets-hd/*.webp
+// Artes: ver o comentário no fim do arquivo.
 // Uso: node scripts/make-hd.mjs "<pasta com as fotos do Drive>"
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
@@ -34,11 +34,7 @@ if (drive) {
   }
 }
 
-for (const nome of ["faltam-5-dias", "proximo-domingo", "tem-fuzue-poster", "banner-sympla", "carrapicho"]) {
-  const img = sharp(`public/assets/${nome}.png`);
-  const { width } = await img.metadata();
-  await img.resize({ width: width * 3, kernel: "lanczos3" })
-    .sharpen({ sigma: 0.8, m1: 0.6, m2: 2.2 })
-    .webp({ quality: 88 }).toFile(`public/assets-hd/${nome}.webp`);
-  console.log("arte", nome);
-}
+// Artes (public/assets-hd/*.webp) NÃO são geradas aqui:
+// - banner-sympla.webp: banner oficial do evento no Sympla (1680x945), recortado na proporção 516x278.
+// - carrapicho, tem-fuzue-poster, faltam-5-dias, proximo-domingo: as originais só existem com ~280 px
+//   (Instagram); foram ampliadas 4x com o modelo Real-ESRGAN x4plus (ONNX, em blocos de 128 px) e salvas em webp q90.

@@ -149,8 +149,9 @@ export default function NextEdition() {
             <Image
               src="/assets-hd/banner-sympla.webp"
               alt="Arte oficial: Última edição do ano, dress code branco, 13 de dezembro"
-              width={516}
-              height={278}
+              width={1680}
+              height={905}
+              quality={90}
               sizes="(min-width: 1024px) 560px, 90vw"
               style={{ width: "100%", height: "auto", borderRadius: 24, display: "block", border: "1px solid rgba(247,239,226,.14)" }}
             />

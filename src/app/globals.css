@@ -129,5 +129,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* Faixa parada e quebrando linha, em vez de piscar */
+  .sdg-marquee-faixa { animation: none !important; width: auto !important; flex-wrap: wrap; justify-content: center; }
+  .sdg-marquee-faixa > div { flex-wrap: wrap; justify-content: center; row-gap: .1em; line-height: 1.15; padding: 0 16px; }
+  .sdg-marquee-faixa > div:last-child { display: none !important; }
 }

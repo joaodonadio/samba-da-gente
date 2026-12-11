@@ -34,10 +34,10 @@ export default function Experience({ children }: { children: ReactNode }) {
   const introRef = useRef<IntroGameHandle>(null);
 
   useEffect(() => {
-    const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const jaVisto = jaViu();
     setVisto(jaVisto);
-    setFase(reduzir || jaVisto ? "final" : "intro");
+    // A intro só se mexe quando a pessoa mexe, então vale também com "reduzir movimento".
+    setFase(jaVisto ? "final" : "intro");
   }, []);
 
   // "Ver de novo" só aparece em quem volta ao site (visto no carregamento), não logo após a 1ª vez.

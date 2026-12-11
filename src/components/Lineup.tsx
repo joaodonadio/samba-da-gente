@@ -93,6 +93,7 @@ export default function Lineup() {
               src="/assets-hd/tem-fuzue-poster.webp"
               alt="Grupo Tem Fuzuê — gravação do audiovisual"
               fill
+              quality={90}
               sizes="(min-width: 768px) 40vw, 90vw"
               style={{ objectFit: "cover" }}
             />
@@ -186,6 +187,7 @@ export default function Lineup() {
               src="/assets-hd/carrapicho.webp"
               alt="Convidado especial Carrapicho Rangel"
               fill
+              quality={90}
               sizes="(min-width: 768px) 40vw, 90vw"
               style={{ objectFit: "cover" }}
             />

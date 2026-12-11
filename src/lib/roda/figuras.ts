@@ -96,10 +96,11 @@ export function desenharPessoa(
   swOverride?: number,
   amp = 1,
   arm = 1,
+  ene = 1, // intensidade do quique e dos pés (0 = parado)
 ): { headX: number; headY: number; hR: Ponto } {
   const ph = t * p.spd + p.off;
   const sw = swOverride != null ? swOverride : Math.sin(ph) * amp;
-  const bounce = Math.abs(Math.sin(ph)) * 3 * s;
+  const bounce = Math.abs(Math.sin(ph)) * 3 * s * ene;
   c.fillStyle = "rgba(0,0,0,.35)";
   c.beginPath();
   c.ellipse(x, y, 17 * s, 4.5 * s, 0, 0, Math.PI * 2);
@@ -107,7 +108,7 @@ export function desenharPessoa(
   const hipX = x + sw * 7 * s, hipY = y - 44 * s - bounce;
   const neckX = hipX - sw * 4 * s, neckY = hipY - 30 * s;
   const headX = neckX - sw * 1.5 * s, headY = neckY - 11 * s;
-  const lift = swOverride != null ? sw : Math.sin(ph);
+  const lift = swOverride != null ? sw : Math.sin(ph) * ene;
   const fL: Ponto = [x - 8 * s + sw * 2 * s, y - Math.max(0, -lift) * 6 * s];
   const fR: Ponto = [x + 8 * s + sw * 2 * s, y - Math.max(0, lift) * 6 * s];
   const kL: Ponto = [(hipX - 4 * s + fL[0]) / 2 - 3 * s + sw * 3 * s, (hipY + fL[1]) / 2];

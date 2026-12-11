@@ -21,7 +21,7 @@ const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], displa
 
 const title = "Samba da Gente | Última do Ano — 13/12 em São Carlos";
 const description =
-  "Última roda do ano do Samba da Gente: domingo, 13 de dezembro de 2026, das 14h às 22h, na AFUJUSCAR em São Carlos (SP). Grupo Tem Fuzuê em homenagem ao Grupo Sensação, Lukinha, Lê Lopes, Lucas Vaz e DJ Xandão. Dress code branco.";
+  "Última roda do ano do Samba da Gente: 13/12, das 14h às 22h, na AFUJUSCAR (São Carlos-SP). Tem Fuzuê em homenagem ao Grupo Sensação. Dress code branco.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://samba-da-gente.vercel.app"),

@@ -78,6 +78,7 @@ export default function Gallery() {
               src={f.src}
               alt={f.alt}
               fill
+              quality={90}
               sizes={f.destaque ? "(min-width: 768px) 40vw, 90vw" : "(min-width: 768px) 20vw, 90vw"}
               style={{ objectFit: "cover" }}
               priority={i === 0}

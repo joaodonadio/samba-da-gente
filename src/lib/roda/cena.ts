@@ -49,6 +49,8 @@ export interface Quadro {
   disp: number;
   leanS: number;
   cheer: number;
+  energia: number; // 0 = ninguém mexeu ainda / parou; 1 = sambando
+  tDanca: number;
   fase: "intro" | "playing" | "win";
   dica: boolean;
 }
@@ -181,17 +183,22 @@ function desenharJogador(
   won: boolean,
   leanS: number,
   halo: HTMLCanvasElement,
+  ene: number,
+  td: number,
 ): Pinfo {
   c.drawImage(halo, cx - 70 * ps, py - 110 * ps, 140 * ps, 140 * ps);
   const pp: Aparencia = { skin: "#A0662F", shirt: "#E39A3B", pants: "#1A0E06", hairC: "#1A1110", hair: 1, spd: 10, off: 0 };
-  const sw = won ? Math.sin(t * 8) * 0.5 : leanS * 1.2 + Math.sin(t * 6) * 0.08;
-  const info = desenharPessoa(c, cx, py, ps, pp, t, won ? "mic" : "dance", sw);
+  // Parado até o primeiro passo: braços, quique e balanço só com energia (vinda dos passos).
+  const sw = won ? Math.sin(t * 8) * 0.5 : leanS * 1.2 + Math.sin(td * 6) * 0.08 * ene;
+  const info = won
+    ? desenharPessoa(c, cx, py, ps, pp, t, "mic", sw)
+    : desenharPessoa(c, cx, py, ps, pp, td, "dance", sw, 1, ene, ene);
   return { headX: info.headX, headY: info.headY, hR: info.hR, s: ps };
 }
 
 export function desenharCena(c: CanvasRenderingContext2D, e: Cena, q: Quadro): void {
   const G = e.geo, { W, H, u, cx } = G, dpr = e.dpr;
-  const { t, dt, p: P, disp, leanS, cheer, fase } = q;
+  const { t, dt, p: P, disp, leanS, cheer, fase, energia, tDanca } = q;
   const won = fase === "win";
   const cl = (v: number) => Math.min(1, Math.max(0, v));
   const ease = (v: number) => v * v * (3 - 2 * v);
@@ -322,14 +329,16 @@ export function desenharCena(c: CanvasRenderingContext2D, e: Cena, q: Quadro): v
   let jogadorFeito = false;
   for (const f of e.pessoas) {
     if (!jogadorFeito && f.y > py) {
-      pinfo = desenharJogador(c, cx, py, ps, t, won, leanS, e.halo);
+      pinfo = desenharJogador(c, cx, py, ps, t, won, leanS, e.halo, energia, tDanca);
       jogadorFeito = true;
     }
     const s = G.sc(f.y);
     const pose: Pose = won && f.off > 3 ? "cheer" : "dance";
-    desenharPessoa(c, f.x, f.y, s, f, t, pose, undefined, Math.min(1.4, f.amp * ex), Math.min(1.3, f.arm * ex));
+    // A galera balança de leve parada e se anima a cada passo do jogador.
+    const cf = won ? 1 : 0.2 + 0.8 * energia;
+    desenharPessoa(c, f.x, f.y, s, f, t, pose, undefined, Math.min(1.4, f.amp * ex) * cf, Math.min(1.3, f.arm * ex) * cf, cf);
   }
-  if (!jogadorFeito) pinfo = desenharJogador(c, cx, py, ps, t, won, leanS, e.halo);
+  if (!jogadorFeito) pinfo = desenharJogador(c, cx, py, ps, t, won, leanS, e.halo, energia, tDanca);
 
   // Feixes de luz.
   c.setTransform(dpr, 0, 0, dpr, 0, 0);

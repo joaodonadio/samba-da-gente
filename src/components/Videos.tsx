@@ -148,7 +148,7 @@ export default function Videos() {
 
           const corpo = (
             <>
-              <Image src={c.capa} alt={c.alt} fill sizes="(min-width: 768px) 33vw, 90vw" style={{ objectFit: "cover" }} />
+              <Image src={c.capa} alt={c.alt} fill quality={90} sizes="(min-width: 768px) 33vw, 90vw" style={{ objectFit: "cover" }} />
               <div
                 aria-hidden="true"
                 style={{
