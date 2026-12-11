@@ -67,17 +67,11 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
   const rodaRef = useRef<Roda | null>(null);
   const concluirRef = useRef(onConcluir);
   const [est, setEst] = useState<EstadoRoda>(ESTADO_INICIAL);
-  // Aviso inicial: fica até ter 3 passos E 5 s desde que a intro apareceu (o que vier por último).
-  const [cincoSegundos, setCincoSegundos] = useState(false);
 
   useEffect(() => {
     concluirRef.current = onConcluir;
   }, [onConcluir]);
 
-  useEffect(() => {
-    const id = window.setTimeout(() => setCincoSegundos(true), 5000);
-    return () => window.clearTimeout(id);
-  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -103,7 +97,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
   const { p, passos, chap, done, isTouch, wide, chips, motionOn, suporte, armado } = est;
   const introOp = 1 - cl((p - 0.02) / 0.09);
   // Aviso de instrução: some só com 3 passos E 5 s (ou ao pular/terminar, ou ao chegar perto do fim).
-  const avisoOp = !done && p < 0.8 && !(cincoSegundos && passos >= 3) ? 1 : 0;
+  const avisoOp = !done && p < 0.8 && passos === 0 ? 1 : 0;
   // Texto de destaque: rosa da logo clareado, legível sobre a placa escura.
   const ROSA_TEXTO = "#FF4F8B";
   const placa = {
@@ -114,7 +108,8 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
     boxSizing: "border-box",
   } as const;
   const sombraTexto = "0 1px 2px rgba(0,0,0,.6)";
-  const finOp = cl((p - 0.84) / 0.08);
+  // Tela final só depois da cena do microfone (o motor segura p em 0,86 por alguns segundos).
+  const finOp = cl((p - 0.9) / 0.06);
   // Legenda/trilho só aparecem depois que o aviso inicial some (não disputam a tela com ele).
   const capOp = cl((p - 0.12) / 0.04) * (1 - cl((p - 0.82) / 0.04)) * (avisoOp ? 0 : 1);
   const barra = Math.round(cl((p - 0.14) / 0.66) * 100);
@@ -406,7 +401,8 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             maxWidth: "calc(100vw - 16px)",
             borderRadius: 999,
             background: "rgba(26,14,6,.88)",
-            border: "1px solid rgba(247,239,226,.16)",
+            border: "1px solid rgba(229,25,94,.65)",
+            boxShadow: "0 0 0 4px rgba(229,25,94,.12), 0 8px 28px rgba(229,25,94,.3)",
             backdropFilter: "blur(16px)",
             WebkitBackdropFilter: "blur(16px)",
             opacity: capOp,
@@ -415,8 +411,8 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             textShadow: sombraTexto,
           }}
         >
-          <span style={{ fontWeight: 700, fontSize: 12, letterSpacing: ".12em" }}>
-            {isTouch ? "CHACOALHE ↔" : "MEXA PROS LADOS ↔"}
+          <span style={{ fontWeight: 800, fontSize: 13, letterSpacing: ".12em", color: ROSA_TEXTO }}>
+            {isTouch ? "CHACOALHE ↔" : "MEXA PROS LADOS · A/D ↔"}
           </span>
           <div
             style={{

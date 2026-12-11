@@ -4,9 +4,9 @@ import Image from "next/image";
 const FOTOS = [
   { src: "/fotos-hd/musicos-na-roda.webp", alt: "Músicos na roda", destaque: true },
   { src: "/fotos-hd/galera-sambando.webp", alt: "Galera sambando" },
-  { src: "/assets-hd/faltam-5-dias.webp", alt: "Faltam 5 dias" },
+  { src: "/assets/faltam-5-dias.png", alt: "Faltam 5 dias" },
   { src: "/fotos-hd/galera-na-roda.webp", alt: "Público na roda" },
-  { src: "/assets-hd/proximo-domingo.webp", alt: "No próximo domingo" },
+  { src: "/assets/proximo-domingo.png", alt: "No próximo domingo" },
   { src: "/galeria-destaque/espaco.webp", alt: "O espaço da roda" },
   { src: "/galeria-destaque/publico.webp", alt: "O público da roda" },
 ];

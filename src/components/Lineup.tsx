@@ -90,7 +90,7 @@ export default function Lineup() {
             }}
           >
             <Image
-              src="/assets-hd/tem-fuzue-poster.webp"
+              src="/assets/tem-fuzue-poster.png"
               alt="Grupo Tem Fuzuê — gravação do audiovisual"
               fill
               quality={90}
@@ -184,7 +184,7 @@ export default function Lineup() {
             }}
           >
             <Image
-              src="/assets-hd/carrapicho.webp"
+              src="/assets/carrapicho.png"
               alt="Convidado especial Carrapicho Rangel"
               fill
               quality={90}

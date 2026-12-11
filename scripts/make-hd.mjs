@@ -34,7 +34,6 @@ if (drive) {
   }
 }
 
-// Artes (public/assets-hd/*.webp) NÃO são geradas aqui:
-// - banner-sympla.webp: banner oficial do evento no Sympla (1680x945), recortado na proporção 516x278.
-// - carrapicho, tem-fuzue-poster, faltam-5-dias, proximo-domingo: as originais só existem com ~280 px
-//   (Instagram); foram ampliadas 4x com o modelo Real-ESRGAN x4plus (ONNX, em blocos de 128 px) e salvas em webp q90.
+// Artes: os cartazes (Tem Fuzuê, Carrapicho, faltam 5 dias, próximo domingo) usam os PNGs originais
+// de public/assets, sem ampliação nem efeito. Só o banner (public/assets-hd/banner-sympla.webp) é o
+// banner oficial do evento no Sympla (1680x945), recortado na proporção 516x278.

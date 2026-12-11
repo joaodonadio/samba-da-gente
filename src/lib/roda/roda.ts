@@ -36,6 +36,7 @@ const AQUECIMENTO_MS = 300; // ignora o acelerômetro logo após ligar (evita pa
 const PAUSA_MOUSE_MS = 350; // sem movimento por esse tempo, o balanço do mouse recomeça
 const DICA_MS = 700;
 const PRAZO_MS = 500;
+const SEGURA_MIC_MS = 3500; // ao chegar no palco, segura a cena do microfone antes da tela final
 
 function capitulo(p: number): number {
   return p < 0.14 ? 0 : p < 0.32 ? 1 : p < 0.5 ? 2 : p < 0.66 ? 3 : p < 0.82 ? 4 : 5;
@@ -124,6 +125,7 @@ export class Roda {
   private fase: Fase = "intro";
   private started = false;
   private armado = false;
+  private chegouEm = 0; // quando o jogador chegou no microfone
   private skipped = false;
   private done = false;
   private lastDir = 0;
@@ -396,7 +398,10 @@ export class Roda {
     const t = (agora - this.t0) / 1000;
 
     this.disp += (this.prog - this.disp) * Math.min(1, dt * 4);
-    const alvo = this.skipped ? 1 : !this.started ? 0 : this.prog >= 1 && this.disp > 0.97 ? 1 : 0.14 + 0.66 * this.disp;
+    const chegou = this.prog >= 1 && this.disp > 0.97;
+    if (chegou && !this.chegouEm) this.chegouEm = agora;
+    // Chegou: fica em 0,86 (zoom no palco, pose do microfone, confete, sem legendas) e só depois vai à tela final.
+    const alvo = this.skipped ? 1 : !this.started ? 0 : chegou ? (agora - this.chegouEm > SEGURA_MIC_MS ? 1 : 0.86) : 0.14 + 0.66 * this.disp;
     this.pS += (alvo - this.pS) * Math.min(1, dt * (alvo === 1 ? 1.6 : 5));
     const p = this.pS;
     this.p = p;
@@ -460,7 +465,8 @@ export class Roda {
     this.cheer = 1;
     this.energia = 1;
     this.started = true;
-    this.prog = Math.min(1, this.prog + 1 / this.passos);
+    // Conta em passos inteiros: somar 1/24 vinte e quatro vezes dá 0,9999… e travava antes do microfone.
+    this.prog = Math.min(1, (Math.round(this.prog * this.passos) + 1) / this.passos);
   }
 
   private aoTecla = (ev: KeyboardEvent): void => {
@@ -542,19 +548,22 @@ export class Roda {
   private aoMovimento = (ev: DeviceMotionEvent): void => {
     if (!this.storyAtiva()) return;
     const agora = performance.now();
+    // "Pros lados" na tela: eixo x do aparelho em pé, eixo y deitado (paisagem).
+    const ang = (typeof screen !== "undefined" && screen.orientation ? screen.orientation.angle : 0) % 180;
+    const eixo = (a: DeviceMotionEventAcceleration | null): number | null => (a ? (ang ? a.y : a.x) : null);
     let x: number;
-    const linear = ev.acceleration;
-    if (linear && linear.x != null) {
-      x = linear.x;
+    const linear = eixo(ev.acceleration);
+    if (linear != null) {
+      x = linear;
     } else {
-      const comGravidade = ev.accelerationIncludingGravity;
-      if (!comGravidade || comGravidade.x == null) return;
+      const g = eixo(ev.accelerationIncludingGravity);
+      if (g == null) return;
       if (!this.gravIniciada) {
-        this.grav = comGravidade.x;
+        this.grav = g;
         this.gravIniciada = true;
       }
-      this.grav = this.grav * 0.85 + comGravidade.x * 0.15;
-      x = comGravidade.x - this.grav;
+      this.grav = this.grav * 0.85 + g * 0.15;
+      x = g - this.grav;
     }
     if (agora - this.motionDesde < AQUECIMENTO_MS) return;
     if (Math.abs(x) > LIMIAR_MOVIMENTO && agora - this.lastStep > INTERVALO_MOVIMENTO_MS) {
