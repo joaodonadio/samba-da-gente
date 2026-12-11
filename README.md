@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# O Samba da Gente — site oficial
 
-## Getting Started
+Landing page da roda de samba **O Samba da Gente** (São Carlos – SP). Feita com Next.js 15, TypeScript e Tailwind CSS.
 
-First, run the development server:
+Na entrada há uma animação sem som: a pessoa balança o celular (ou mexe o mouse, usa ← → / A D, a rodinha ou arrasta o dedo) até a personagem pegar o microfone. Depois aparecem a tela de apresentação e o resto do site.
+
+## Rodar no computador
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Trocar a próxima edição
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Edite **só** o arquivo `src/data/samba.ts`. Ele guarda data, horário, local, preços, links do Sympla e do WhatsApp, atrações, vídeos, números, história e locais. A contagem regressiva usa `evento.inicioISO`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Vídeos do Instagram
 
-## Learn More
+Em `videos`, cole a URL do reel no campo `url` (ex.: `https://www.instagram.com/reel/ABC123/`). Com URL, o vídeo abre dentro do card ao clicar. Sem URL, o card leva ao perfil.
 
-To learn more about Next.js, take a look at the following resources:
+## Adicionar fotos na galeria
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Solte as fotos (jpg, png, heic, webp) em `public/galeria/_raw/`. Essa pasta não vai para o GitHub.
+2. Rode `npm run images`. As fotos são convertidas para `.webp` otimizado em `public/galeria/`.
+3. Faça commit e push. A galeria lê a pasta sozinha.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Para separar a galeria por filtros, coloque no nome do arquivo `roda`, `galera`, `musicos`, `publico` ou `espaco` (ex.: `roda-01.webp`).
 
-## Deploy on Vercel
+A logo é gerada por `node scripts/make-logo.mjs`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+O projeto está ligado à Vercel pelo GitHub: cada `git push` na branch `main` publica o site sozinho.
+
+```bash
+git add -A
+git commit -m "atualiza próxima edição"
+git push
+```
+
+### Domínio próprio
+
+Na Vercel, abra o projeto e vá em **Settings → Domains**. Adicione o domínio (ex.: `sambadagente.com.br`) e crie no registro do domínio (Registro.br etc.) os registros DNS que a Vercel mostrar. Depois, defina a variável `NEXT_PUBLIC_SITE_URL` com o novo endereço, para os links de compartilhamento usarem o domínio.
