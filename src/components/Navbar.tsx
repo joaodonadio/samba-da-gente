@@ -5,7 +5,6 @@ import { links } from "@/data/samba";
 
 interface NavbarProps {
   concluido: boolean;
-  onPular: () => void;
 }
 
 // Labels do template (o texto de data/samba.ts com acentos está com encoding duplo).
@@ -19,8 +18,8 @@ const ITENS: { href: string; label: string }[] = [
   { href: "#contato", label: "Contato" },
 ];
 
-// Nav fixa da v6. Durante a intro: logo + Pular + Ingressos. Depois da intro: também os links (telas > 1000 px).
-export default function Navbar({ concluido, onPular }: NavbarProps) {
+// Nav fixa da v6. Durante a intro: logo + Ingressos. Depois da intro: também os links (telas > 1000 px).
+export default function Navbar({ concluido }: NavbarProps) {
   return (
     <nav
       style={{
@@ -75,26 +74,6 @@ export default function Navbar({ concluido, onPular }: NavbarProps) {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        {!concluido && (
-          <button
-            type="button"
-            onClick={onPular}
-            style={{
-              cursor: "pointer",
-              flex: "none",
-              fontFamily: "inherit",
-              color: "#F7EFE2",
-              background: "transparent",
-              border: "none",
-              fontWeight: 700,
-              fontSize: 13,
-              padding: "11px 14px",
-              borderRadius: 999,
-            }}
-          >
-            Pular
-          </button>
-        )}
         <a
           href={links.sympla}
           target="_blank"

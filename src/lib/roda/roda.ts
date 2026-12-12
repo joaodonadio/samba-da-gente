@@ -30,8 +30,12 @@ export interface OpcoesRoda {
 }
 
 const PASSOS_PADRAO = 24;
-const LIMIAR_MOVIMENTO = 6; // m/s²: chacoalhão de verdade, não tremida da mão
-const INTERVALO_MOVIMENTO_MS = 150;
+// Força da sacudida (módulo da aceleração sem gravidade, nos 3 eixos): 3,5 m/s² é um balanço
+// normal de mão; segurar o celular parado fica abaixo de 1.
+const LIMIAR_MOVIMENTO = 3.5;
+const INTERVALO_MOVIMENTO_MS = 180;
+// Android (sem pedido de permissão): 2 sacudidas em até 900 ms já entram na roda, sem tocar no botão.
+const JANELA_ENTRADA_MS = 900;
 const AQUECIMENTO_MS = 300; // ignora o acelerômetro logo após ligar (evita passo falso)
 const PAUSA_MOUSE_MS = 350; // sem movimento por esse tempo, o balanço do mouse recomeça
 const DICA_MS = 700;
@@ -87,8 +91,15 @@ export type SuporteMovimento = "permissao" | "automatico" | "nenhum";
 
 export function suporteMovimento(): SuporteMovimento {
   if (typeof DeviceMotionEvent === "undefined") return "nenhum";
-  const dm = DeviceMotionEvent as unknown as PermissaoMovimento;
-  return typeof dm.requestPermission === "function" ? "permissao" : "automatico";
+  // Chrome/Edge novos também têm requestPermission, mas o sensor já funciona sem pedir:
+  // só iPhone/iPad (inclusive iPad que se diz "Macintosh") precisam do pedido no toque.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  return ios && temPedidoPermissao() ? "permissao" : "automatico";
+}
+
+function temPedidoPermissao(): boolean {
+  const dm = typeof DeviceMotionEvent !== "undefined" ? (DeviceMotionEvent as unknown as PermissaoMovimento) : null;
+  return !!dm && typeof dm.requestPermission === "function";
 }
 
 export class Roda {
@@ -136,8 +147,12 @@ export class Roda {
   private tDanca = 0; // relógio da dança do jogador (só anda com energia)
   private hintAt = -9999;
   private lastStep = 0;
-  private grav = 0;
+  private gx = 0;
+  private gy = 0;
+  private gz = 0;
   private gravIniciada = false;
+  private sacudidaAntes = -Infinity;
+  private permissaoPedida = false;
   private motionDesde = 0;
   private mLast: number | null = null;
   private mLastY: number | null = null;
@@ -202,8 +217,10 @@ export class Roda {
     window.addEventListener("touchmove", this.aoToque, { passive: false });
     window.scrollTo(0, 0);
 
-    // O acelerômetro só liga quando a pessoa entra na roda (botão/tecla): nada de passo sozinho.
+    // iPhone: o acelerômetro só liga no toque em "Entrar na roda" (precisa de permissão).
+    // Android: já escuta desde o início; sacudir 2× entra na roda (parado, nada acontece).
     this.suporte = suporteMovimento();
+    if (this.isTouch && this.suporte === "automatico" && !this.opcoes.comecarPronto) this.ligarMovimento();
 
     if (this.opcoes.comecarPronto) {
       this.armado = true;
@@ -266,15 +283,19 @@ export class Roda {
       this.started = true;
       this.publicar();
     }
-    if (this.motionOn || !this.isTouch) return;
-    if (this.suporte === "automatico") this.ligarMovimento();
-    else if (this.suporte === "permissao") void this.iniciarMovimento();
+    if (!this.isTouch || this.suporte === "nenhum") return;
+    // Navegador com pedido de permissão: pede no toque (no Android já vem "granted" sem perguntar,
+    // e se algum exigir de verdade o sensor só liga depois disso).
+    if (temPedidoPermissao()) {
+      if (!this.motionOn || !this.permissaoPedida) void this.iniciarMovimento();
+    } else if (!this.motionOn) this.ligarMovimento();
   }
 
   // Balanço no celular: pede permissão do acelerômetro no clique; liga só se "granted".
   async iniciarMovimento(): Promise<void> {
     const dm = typeof DeviceMotionEvent !== "undefined" ? (DeviceMotionEvent as unknown as PermissaoMovimento) : null;
     if (!dm || typeof dm.requestPermission !== "function") return;
+    this.permissaoPedida = true;
     try {
       if ((await dm.requestPermission()) !== "granted") return;
     } catch {
@@ -552,26 +573,39 @@ export class Roda {
     if (!this.storyAtiva()) return;
     const agora = performance.now();
     // "Pros lados" na tela: eixo x do aparelho em pé, eixo y deitado (paisagem).
-    const ang = (typeof screen !== "undefined" && screen.orientation ? screen.orientation.angle : 0) % 180;
-    const eixo = (a: DeviceMotionEventAcceleration | null): number | null => (a ? (ang ? a.y : a.x) : null);
-    let x: number;
-    const linear = eixo(ev.acceleration);
-    if (linear != null) {
-      x = linear;
+    // Qualquer sacudida conta (em pé ou deitado, qualquer direção): usa o módulo nos 3 eixos.
+    // Exigir troca de lado pelo sinal falhava muito: frear o braço dá o mesmo sinal que ir pro outro lado.
+    let m: number;
+    const a = ev.acceleration;
+    if (a && a.x != null && a.y != null && a.z != null) {
+      m = Math.hypot(a.x, a.y, a.z);
     } else {
-      const g = eixo(ev.accelerationIncludingGravity);
-      if (g == null) return;
+      const g = ev.accelerationIncludingGravity;
+      if (!g || g.x == null || g.y == null || g.z == null) return;
       if (!this.gravIniciada) {
-        this.grav = g;
+        this.gx = g.x;
+        this.gy = g.y;
+        this.gz = g.z;
         this.gravIniciada = true;
       }
-      this.grav = this.grav * 0.85 + g * 0.15;
-      x = g - this.grav;
+      this.gx = this.gx * 0.85 + g.x * 0.15;
+      this.gy = this.gy * 0.85 + g.y * 0.15;
+      this.gz = this.gz * 0.85 + g.z * 0.15;
+      m = Math.hypot(g.x - this.gx, g.y - this.gy, g.z - this.gz);
     }
     if (agora - this.motionDesde < AQUECIMENTO_MS) return;
-    if (Math.abs(x) > LIMIAR_MOVIMENTO && agora - this.lastStep > INTERVALO_MOVIMENTO_MS) {
-      this.lastStep = agora;
-      this.passo(Math.sign(x));
+    if (m < LIMIAR_MOVIMENTO || agora - this.lastStep < INTERVALO_MOVIMENTO_MS) return;
+    this.lastStep = agora;
+    if (!this.armado) {
+      // Antes do botão (só Android): 1 sacudida solta (pegar o celular) não basta; 2 seguidas entram.
+      if (agora - this.sacudidaAntes > JANELA_ENTRADA_MS) {
+        this.sacudidaAntes = agora;
+        return;
+      }
+      this.armado = true;
+      this.started = true;
     }
+    // Cada sacudida é um passo, alternando o lado do gingado.
+    this.passo(this.lastDir === 1 ? -1 : 1);
   };
 }

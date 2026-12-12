@@ -81,7 +81,7 @@ body {
 }
 
 /* Celulares bem estreitos (320px): o logo redondo já leva o nome */
-@media (max-width: 359px) {
+@media (max-width: 419px) {
   .sdg-nav-marca {
     display: none;
   }
@@ -141,4 +141,18 @@ footer {
   .sdg-marquee-faixa { animation: none !important; width: auto !important; flex-wrap: wrap; justify-content: center; }
   .sdg-marquee-faixa > div { flex-wrap: wrap; justify-content: center; row-gap: .1em; line-height: 1.15; padding: 0 16px; }
   .sdg-marquee-faixa > div:last-child { display: none !important; }
+}
+
+/* Celular deitado / telas baixas: o aviso da intro precisa caber inteiro (botão incluso). */
+@media (max-height: 520px) {
+  .sdg-aviso { padding: 78px 20px 14px !important; gap: 10px !important; }
+  .sdg-aviso-rotulo, .sdg-aviso-icones, .sdg-aviso-texto { display: none !important; }
+  .sdg-aviso h1 { font-size: clamp(32px, 10vh, 64px) !important; }
+  .sdg-pular { top: 80px !important; }
+}
+
+/* Celular: texto vazado fino fica ilegível; vira dourado sólido e o letreiro anda num ritmo legível. */
+@media (max-width: 700px) {
+  .sdg-marquee-vazado { color: #E39A3B !important; -webkit-text-stroke: 0 !important; }
+  .sdg-marquee-faixa { animation-duration: 70s !important; }
 }

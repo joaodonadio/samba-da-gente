@@ -13,7 +13,7 @@ function Grupo() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "0.5em", paddingRight: "0.5em" }}>
       {ITENS.flatMap((s, j) => [
-        <span key={"a" + j} style={j % 2 ? { color: "transparent", WebkitTextStroke: "1.5px #F7EFE2" } : undefined}>
+        <span key={"a" + j} className={j % 2 ? "sdg-marquee-vazado" : undefined} style={j % 2 ? { color: "transparent", WebkitTextStroke: "1.5px #F7EFE2" } : undefined}>
           {s}
         </span>,
         <span key={"b" + j} style={{ color: "#E5195E", fontSize: ".6em" }}>
@@ -31,10 +31,10 @@ export default function Marquee() {
         borderTop: "1px solid rgba(247,239,226,.12)",
         borderBottom: "1px solid rgba(247,239,226,.12)",
         overflow: "hidden",
-        padding: "18px 0",
+        padding: "clamp(12px,2vw,18px) 0",
         fontFamily: "var(--font-big),sans-serif",
         fontWeight: 900,
-        fontSize: "clamp(28px,4vw,48px)",
+        fontSize: "clamp(20px,4vw,48px)",
         textTransform: "uppercase",
         whiteSpace: "nowrap",
         color: "#F7EFE2",

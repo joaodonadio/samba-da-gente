@@ -8,7 +8,7 @@ type Fase = "intro" | "final";
 
 // Intro (section#topo) -> tela final -> site (children).
 // A intro aparece em toda visita (inclusive ao recarregar) e só anda quando a pessoa entra na roda.
-// A nav fica aqui: durante a intro tem o botão Pular; depois, os links completos.
+// A nav fica aqui: durante a intro só logo + Ingressos; depois, os links completos.
 // Children ficam sempre no HTML (SEO), mas escondidos até a intro terminar.
 export default function Experience({ children }: { children: ReactNode }) {
   const [fase, setFase] = useState<Fase>("intro");
@@ -45,9 +45,9 @@ export default function Experience({ children }: { children: ReactNode }) {
 
   return (
     <div style={{ fontFamily: "var(--font-manrope), system-ui, sans-serif", color: "#F7EFE2", background: "#1A0E06" }}>
-      <Navbar concluido={pronto} onPular={pular} />
+      <Navbar concluido={pronto} />
 
-      <IntroGame key={versao} ref={introRef} comecarPronto={pronto} onConcluir={concluir} onVerDeNovo={verDeNovo} />
+      <IntroGame key={versao} ref={introRef} comecarPronto={pronto} onConcluir={concluir} onVerDeNovo={verDeNovo} onPular={pular} />
 
       <div hidden={!pronto}>{children}</div>
     </div>

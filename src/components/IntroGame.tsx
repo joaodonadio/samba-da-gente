@@ -13,6 +13,7 @@ interface IntroGameProps {
   comecarPronto?: boolean;
   onConcluir: () => void;
   onVerDeNovo?: () => void;
+  onPular: () => void;
 }
 
 const ESTADO_INICIAL: EstadoRoda = {
@@ -59,7 +60,7 @@ const CHIPS: { lado: "left" | "right"; x: string; y: string; texto: string }[] =
 
 // Seção de intro (section#topo) da v6: canvas da roda, legendas, trilho, HUD e tela final.
 const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame(
-  { comecarPronto = false, onConcluir, onVerDeNovo },
+  { comecarPronto = false, onConcluir, onVerDeNovo, onPular },
   ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -141,14 +142,14 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
       id="topo"
       aria-label="Abertura: entre na roda"
       ref={heroRef}
-      style={{ position: "relative", height: "100svh", minHeight: 560, background: "#1A0E06" }}
+      style={{ position: "relative", height: "100svh", minHeight: 320, background: "#1A0E06" }}
     >
       <div
         style={{
           position: "sticky",
           top: 0,
           height: "100svh",
-          minHeight: 560,
+          minHeight: 320,
           overflow: "hidden",
           // Intro ativa: bloqueia seleção e toque (roda); depois do fim, volta ao normal.
           touchAction: done ? "auto" : "none",
@@ -193,6 +194,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             }}
           />
           <div
+            className="sdg-aviso"
             style={{
               position: "absolute",
               inset: 0,
@@ -205,10 +207,10 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
               textAlign: "center",
             }}
           >
-            <span style={{ fontWeight: 700, fontSize: 13, letterSpacing: ".2em", color: "#E39A3B" }}>
+            <span className="sdg-aviso-rotulo" style={{ fontWeight: 700, fontSize: 13, letterSpacing: ".2em", color: "#E39A3B" }}>
               O SAMBA DA GENTE APRESENTA
             </span>
-            <div style={{ display: "flex", alignItems: "center", gap: "clamp(12px,3vw,28px)" }}>
+            <div className="sdg-aviso-icones" style={{ display: "flex", alignItems: "center", gap: "clamp(12px,3vw,28px)" }}>
               <span style={{ fontSize: "clamp(28px,4vw,44px)", color: "#F7EFE2", animation: "sdg-nudgeL 1.1s ease-in-out infinite" }}>
                 ←
               </span>
@@ -269,6 +271,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
               </span>
             </h1>
             <p
+              className="sdg-aviso-texto"
               style={{
                 margin: 0,
                 fontSize: "clamp(15px,1.5vw,19px)",
@@ -297,7 +300,9 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
                   ? "Sem sensor de movimento aqui: toque em Pular para entrar"
                   : armado
                     ? "Balance o celular de um lado pro outro"
-                    : "Toque no botão e depois balance o celular"
+                    : suporte === "automatico"
+                      ? "Balance o celular ou toque no botão"
+                      : "Toque no botão e depois balance o celular"
                 : armado
                   ? "ou use ← → / A D no teclado"
                   : "ou aperte ← → / A D no teclado"}
@@ -458,6 +463,35 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             </span>
           )}
         </div>
+
+        {!done && (
+          <button
+            type="button"
+            onClick={onPular}
+            className="sdg-pular"
+            style={{
+              position: "absolute",
+              top: 92,
+              right: "clamp(14px,3vw,28px)",
+              zIndex: 5,
+              cursor: "pointer",
+              fontFamily: "inherit",
+              fontWeight: 700,
+              fontSize: 13,
+              letterSpacing: ".04em",
+              color: "rgba(247,239,226,.78)",
+              background: "rgba(26,14,6,.55)",
+              border: "1px solid rgba(247,239,226,.22)",
+              borderRadius: 999,
+              minHeight: 40,
+              padding: "0 16px",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+            }}
+          >
+            Pular intro ›
+          </button>
+        )}
 
         <FinalScreen opacidade={finOp} interativo={finOp > 0.5} onVerDeNovo={onVerDeNovo} />
       </div>
