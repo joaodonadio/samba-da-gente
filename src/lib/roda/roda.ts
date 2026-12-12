@@ -213,6 +213,7 @@ export class Roda {
     window.addEventListener("keydown", this.aoTecla);
     heroi.addEventListener("pointermove", this.aoPonteiro);
     heroi.addEventListener("pointerleave", this.aoSairPonteiro);
+    heroi.addEventListener("pointerdown", this.aoTocarTela);
     window.addEventListener("wheel", this.aoRoda, { passive: false });
     window.addEventListener("touchmove", this.aoToque, { passive: false });
     window.scrollTo(0, 0);
@@ -252,6 +253,7 @@ export class Roda {
     window.removeEventListener("keydown", this.aoTecla);
     this.hero?.removeEventListener("pointermove", this.aoPonteiro);
     this.hero?.removeEventListener("pointerleave", this.aoSairPonteiro);
+    this.hero?.removeEventListener("pointerdown", this.aoTocarTela);
     window.removeEventListener("wheel", this.aoRoda);
     window.removeEventListener("touchmove", this.aoToque);
     window.removeEventListener("devicemotion", this.aoMovimento);
@@ -548,6 +550,16 @@ export class Roda {
       this.mAcc = -1e9;
       this.passo(d);
     }
+  };
+
+  // Toque/clique na tela: cada um é um passo (tocar várias vezes leva até o microfone).
+  // O 1º toque também entra na roda (e, no iPhone, já pede a permissão do balanço). Botões/links não contam.
+  private aoTocarTela = (ev: PointerEvent): void => {
+    if (!this.storyAtiva()) return;
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (ev.target instanceof Element && ev.target.closest("button, a")) return;
+    if (!this.armado) this.entrar();
+    this.passo(this.lastDir === 1 ? -1 : 1);
   };
 
   private aoSairPonteiro = (): void => {

@@ -151,8 +151,31 @@ footer {
   .sdg-pular { top: 80px !important; }
 }
 
-/* Celular: texto vazado fino fica ilegível; vira dourado sólido e o letreiro anda num ritmo legível. */
+/* Celular: o letreiro vira uma fila de etiquetas (dourada / contorno), maiores e num ritmo de leitura. */
 @media (max-width: 700px) {
-  .sdg-marquee-vazado { color: #E39A3B !important; -webkit-text-stroke: 0 !important; }
-  .sdg-marquee-faixa { animation-duration: 70s !important; }
+  .sdg-marquee-faixa { animation-duration: 22s !important; }
+  .sdg-marquee-faixa > div { gap: 10px !important; padding-right: 10px !important; }
+  .sdg-mq-estrela { display: none; }
+  .sdg-mq-item {
+    font-size: 19px;
+    line-height: 1;
+    letter-spacing: .03em;
+    padding: 10px 16px 9px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(247, 239, 226, .4);
+    color: #F7EFE2;
+  }
+  .sdg-marquee-vazado {
+    background: #E39A3B;
+    border-color: #E39A3B !important;
+    color: #1A0E06 !important;
+    -webkit-text-stroke: 0 !important;
+  }
+}
+
+/* Rodapé: WhatsApp Matheus e Pedro. No PC seguem na fila dos botões; no celular, lado a lado numa linha. */
+.sdg-whats-par { display: contents; }
+@media (max-width: 700px) {
+  .sdg-whats-par { display: flex; gap: 8px; width: 100%; }
+  .sdg-whats-par > a { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; padding-left: 6px !important; padding-right: 6px !important; font-size: clamp(12px, 3.7vw, 14px) !important; letter-spacing: -.01em; }
 }

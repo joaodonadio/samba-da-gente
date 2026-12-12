@@ -86,22 +86,25 @@ export default function Footer() {
             <a href={links.linktree} target="_blank" rel="noopener noreferrer" style={botaoBorda}>
               Linktree
             </a>
-            <a
-              href="https://wa.me/5516991196757?text=Oi%20Matheus!%20Quero%20ingresso%20sem%20taxa%20pro%20Samba%20da%20Gente%20(13%2F12)"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={botaoBorda}
-            >
-              WhatsApp Matheus
-            </a>
-            <a
-              href="https://wa.me/5516991576032?text=Oi%20Pedro!%20Quero%20ingresso%20sem%20taxa%20pro%20Samba%20da%20Gente%20(13%2F12)"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={botaoBorda}
-            >
-              WhatsApp Pedro
-            </a>
+            {/* Celular: os dois WhatsApp numa linha só, lado a lado (sdg-whats-par em globals.css). */}
+            <div className="sdg-whats-par">
+              <a
+                href="https://wa.me/5516991196757?text=Oi%20Matheus!%20Quero%20ingresso%20sem%20taxa%20pro%20Samba%20da%20Gente%20(13%2F12)"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={botaoBorda}
+              >
+                WhatsApp Matheus
+              </a>
+              <a
+                href="https://wa.me/5516991576032?text=Oi%20Pedro!%20Quero%20ingresso%20sem%20taxa%20pro%20Samba%20da%20Gente%20(13%2F12)"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={botaoBorda}
+              >
+                WhatsApp Pedro
+              </a>
+            </div>
           </div>
         </div>
 
@@ -109,7 +112,7 @@ export default function Footer() {
           style={{
             fontFamily: "var(--font-big),sans-serif",
             fontWeight: 900,
-            fontSize: "clamp(56px,12.5vw,230px)",
+            fontSize: "clamp(36px,12.5vw,230px)",
             lineHeight: 0.8,
             textTransform: "uppercase",
             letterSpacing: "-.01em",

@@ -297,15 +297,15 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
             <span style={{ fontWeight: 600, fontSize: 13, color: "rgba(247,239,226,.6)" }}>
               {isTouch
                 ? armado && suporte === "nenhum"
-                  ? "Sem sensor de movimento aqui: toque em Pular para entrar"
+                  ? "Sem sensor de movimento aqui: toque na tela para andar"
                   : armado
-                    ? "Balance o celular de um lado pro outro"
+                    ? "Balance o celular ou toque na tela"
                     : suporte === "automatico"
-                      ? "Balance o celular ou toque no botão"
-                      : "Toque no botão e depois balance o celular"
+                      ? "Balance o celular ou toque na tela"
+                      : "Toque no botão e balance o celular (ou toque na tela)"
                 : armado
-                  ? "ou use ← → / A D no teclado"
-                  : "ou aperte ← → / A D no teclado"}
+                  ? "ou clique na tela / ← → / A D"
+                  : "ou clique na tela / ← → / A D"}
             </span>
           </div>
         </div>
@@ -417,7 +417,7 @@ const IntroGame = forwardRef<IntroGameHandle, IntroGameProps>(function IntroGame
           }}
         >
           <span style={{ fontWeight: 800, fontSize: 13, letterSpacing: ".12em", color: ROSA_TEXTO }}>
-            {isTouch ? "CHACOALHE ↔" : "MEXA PROS LADOS · A/D ↔"}
+            {isTouch ? "CHACOALHE ↔" : "MEXA OU CLIQUE · A/D ↔"}
           </span>
           <div
             style={{
