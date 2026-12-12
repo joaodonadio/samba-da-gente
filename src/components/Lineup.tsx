@@ -86,14 +86,17 @@ export default function Lineup() {
               overflow: "hidden",
               border: "1px solid rgba(247,239,226,.14)",
               aspectRatio: "3 / 4",
-              maxHeight: 640,
+              // O pôster original só existe com 279×372: limitar a largura evita esticar e borrar.
+              width: "100%",
+              maxWidth: 340,
+              justifySelf: "center",
             }}
           >
             <Image
               src="/assets/tem-fuzue-poster.webp"
               alt="Grupo Tem Fuzuê — gravação do audiovisual"
               fill
-              sizes="(min-width: 768px) 40vw, 90vw"
+              sizes="340px"
               style={{ objectFit: "cover" }}
             />
           </div>

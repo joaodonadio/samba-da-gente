@@ -1,11 +1,10 @@
 import Image from "next/image";
 
-// Seção #galeria (template v6, linhas 685–696). Grid fixo de 7 blocos; os 2 últimos são as fotos de destaque.
+// Seção #galeria. Grid de 6 fotos: 3 colunas no computador, 2 no celular.
 const FOTOS = [
-  { src: "/assets/roda-1.webp", alt: "Músicos na roda", destaque: true },
   { src: "/assets/galera-1.webp", alt: "Galera sambando" },
   { src: "/assets/faltam-5-dias.webp", alt: "Faltam 5 dias" },
-  { src: "/assets/nosso-encontro.webp", alt: "Nosso encontro está chegando" },
+  { src: "/assets/nosso-encontro.webp", alt: "Nosso encontro está chegando", pos: "center top" },
   { src: "/assets/proximo-domingo.webp", alt: "No próximo domingo" },
   { src: "/galeria-destaque/espaco.webp", alt: "O espaço da roda" },
   { src: "/galeria-destaque/publico.webp", alt: "O público da roda" },
@@ -55,14 +54,7 @@ export default function Gallery() {
         </h2>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,200px),1fr))",
-          gridAutoRows: 240,
-          gap: 12,
-        }}
-      >
+      <div className="grid grid-cols-2 md:grid-cols-3" style={{ gridAutoRows: "clamp(220px,30vw,380px)", gap: 12 }}>
         {FOTOS.map((f, i) => (
           <div
             key={f.src}
@@ -71,15 +63,14 @@ export default function Gallery() {
               borderRadius: 20,
               overflow: "hidden",
               background: "#3A2010",
-              ...(f.destaque ? { gridColumn: "span 2", gridRow: "span 2" } : {}),
             }}
           >
             <Image
               src={f.src}
               alt={f.alt}
               fill
-              sizes={f.destaque ? "(min-width: 768px) 40vw, 90vw" : "(min-width: 768px) 20vw, 90vw"}
-              style={{ objectFit: "cover" }}
+              sizes="(min-width: 768px) 33vw, 50vw"
+              style={{ objectFit: "cover", objectPosition: "pos" in f ? f.pos : "center" }}
               priority={i === 0}
             />
           </div>

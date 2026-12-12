@@ -19,7 +19,6 @@ const CARDS: {
   { video: "cantar-sorrir-dancar", alt: "É pra cantar, sorrir, dançar…", titulo: "É pra cantar, sorrir, dançar…", views: "9,9 MIL VIEWS", destaque: true, duracao: "0:49", quando: "há 2 dias" },
   { video: "mao-pro-alto", alt: "Mão pro alto e cantando com o coração", titulo: "Mão pro alto e cantando com o coração", views: "5,4 MIL VIEWS", destaque: false, duracao: "0:14", quando: "há 1 mês" },
   { video: "agora-e-oficial", alt: "Alô, família! Agora é oficial", titulo: "Alô, família! Agora é oficial", views: "2,6 MIL VIEWS", destaque: false, duracao: "1:05", quando: "há 7 dias" },
-  { video: "roda-lotada", alt: "A roda lotada debaixo da tenda", titulo: "A roda lotada", views: null, destaque: false, duracao: "0:36", quando: null },
 ];
 
 const cardEstilo = {
